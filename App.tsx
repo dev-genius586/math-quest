@@ -12,7 +12,7 @@ import { ActivityIndicator, Animated, Easing, Linking, Platform, Pressable, Safe
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create, all } from "mathjs";
 
-const SERVER_URL = "";
+const SERVER_URL = "https://math-quest-mcbs.onrender.com/";
 const GEMMA_PAGE = "https://ai.google.dev/gemma";
 const MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
 const math = create(all, {});
