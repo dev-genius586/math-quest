@@ -12,7 +12,8 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
-    "react-native-web": "^0.21.4"
+    "react-native-web": "^0.21.4",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
@@ -20,7 +21,8 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start",
+    "start": "node server.js",
+    "dev": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
