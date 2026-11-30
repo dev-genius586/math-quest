@@ -12,7 +12,8 @@ import { ActivityIndicator, Animated, Easing, Linking, Platform, Pressable, Safe
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create, all } from "mathjs";
 
-const SERVER_URL = "https://math-quest-mcbs.onrender.com/";
+const RENDER_URL: string = "" as string; // e.g. "https://mathquest.onrender.com" (needed for the APK / GitHub Pages). On the web it is auto-detected when the site is served by your Render server.
+const SERVER_URL: string = RENDER_URL || (Platform.OS === "web" && typeof window !== "undefined" && /onrender\.com$/.test(window.location.hostname) ? window.location.origin : "");
 const GEMMA_PAGE = "https://ai.google.dev/gemma";
 const MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
 const math = create(all, {});
@@ -84,6 +85,7 @@ const DEF: any = {
   av: { skin: 1, hair: 1, hairC: 1, shirt: 0, acc: 0, face: 0, own: [] },
   city: { tiles: {}, bp: [], res: { brick: 6, wood: 4, paint: 3, concrete: 4, glass: 2, steel: 2 }, likes: 0, visitors: 0, last: 0, done: 0, f: 0, v: 0 },
   miss: [], dq: { d: "", ans: 0, ok: 0, stg: 0, duel: 0, cont: 0, floor: 0, cl: {} }, pz: { d: "", q: null, done: false, pick: null }, spd: 0,
+  dlb: [], theme: 0, lg: { d: "", n: 0 }, fc: 0,
   chat: [], notes: [], lang: "en", cb: false, rm: false, dys: false,
 };
 
@@ -268,7 +270,7 @@ function Chip({ l, on, onPress, style }: any) {
   const { P } = useC();
   return (<Pressable onPress={onPress} style={[{ paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1.5, borderColor: on ? P.priD : P.line, backgroundColor: on ? P.pri : P.alt }, style]}><Text style={{ fontSize: 12, fontWeight: "700", color: on ? "#fff" : P.ink }}>{l}</Text></Pressable>);
 }
-function Card({ children, style }: any) { const { P } = useC(); return <View style={[{ backgroundColor: P.card, borderColor: P.line, borderWidth: 1, borderRadius: 18, padding: 14, gap: 10 }, style]}>{children}</View>; }
+function Card({ children, style }: any) { const { P } = useC(); return <View style={[{ backgroundColor: P.card, borderColor: P.line, borderWidth: 1, borderRadius: 18, padding: 14, gap: 10 }, Platform.OS === "web" ? ({ boxShadow: "0 2px 12px rgba(20,30,50,.07)" } as any) : { elevation: 1 }, style]}>{children}</View>; }
 function Fade({ children, d = 0, style }: any) {
   const { rm } = useC(); const v = useRef(new Animated.Value(rm ? 1 : 0)).current;
   useEffect(() => { if (!rm) Animated.timing(v, { toValue: 1, duration: 320, delay: d, easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start(); }, []);
@@ -407,39 +409,6 @@ function Why({ q, ok, go }: any) {
 /* ============================== QUESTS ============================== */
 const ROW = 96, HDR = 120;
 const LAY = (() => { let y = 20; const st: number[] = [], hd: number[] = []; STG.forEach((g, i) => { if (i === 0 || STG[i - 1][0] !== g[0]) { hd[g[0]] = y; y += HDR; } st[i] = y; y += ROW; }); return { st, hd, H: y + 80 }; })();
-
-function Quests({ go }: any) {
-  const { s, P, rm } = useC(); const { width } = useWindowDimensions(); const W = Math.min(width, 520);
-  const [open, setOpen] = useState<number | null>(null);
-  const cur = Math.min(s.stage, STG.length - 1);
-  const bg = useRef(new Animated.Value(STG[cur][0])).current, vr = useRef(STG[cur][0]), sc = useRef<any>(null), pulse = useRef(new Animated.Value(0)).current;
-  useEffect(() => { if (rm) return; const l = Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: ND }), Animated.timing(pulse, { toValue: 0, duration: 900, useNativeDriver: ND })])); l.start(); return () => l.stop(); }, [rm]);
-  useEffect(() => { const t = setTimeout(() => sc.current?.scrollTo({ y: Math.max(0, LAY.st[cur] - 260), animated: false }), 60); return () => clearTimeout(t); }, [open]);
-  const onScroll = (e: any) => { const y = e.nativeEvent.contentOffset.y + 240; let r = 0; LAY.hd.forEach((h, i) => { if (y >= h) r = i; }); if (r !== vr.current) { vr.current = r; Animated.timing(bg, { toValue: r, duration: rm ? 0 : 700, useNativeDriver: false }).start(); } };
-  if (open !== null) return <Stage i={open} close={() => setOpen(null)} go={go} />;
-  const X = (i: number) => W / 2 + Math.sin(i * 0.85) * Math.min(95, W * 0.24);
-  const back = bg.interpolate({ inputRange: REALMS.map((_, i) => i), outputRange: REALMS.map((r) => r.c) });
-  return (
-    <Animated.View style={{ flex: 1, backgroundColor: back }}>
-      <ScrollView ref={sc} onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={{ height: LAY.H, width: W, alignSelf: "center" }}>
-        {STG.map((g, i) => { if (!i) return null; const x1 = X(i - 1), y1 = LAY.st[i - 1] + 34, x2 = X(i), y2 = LAY.st[i] + 34, len = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1); return <View key={"c" + i} style={{ position: "absolute", left: (x1 + x2) / 2 - len / 2, top: (y1 + y2) / 2 - 3, width: len, height: 6, borderRadius: 3, backgroundColor: i <= s.stage ? REALMS[g[0]].a : "rgba(0,0,0,0.12)", transform: [{ rotate: ang + "rad" }] }} />; })}
-        {REALMS.map((r, i) => (<View key={"h" + i} style={{ position: "absolute", top: LAY.hd[i], left: 12, right: 12, height: HDR - 28, borderRadius: 20, backgroundColor: r.a, padding: 14, justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 12, fontWeight: "700", opacity: 0.85 }}>REALM {i + 1} of 8</Text><Text style={{ color: "#fff", fontSize: 21, fontWeight: "800" }}>{r.e} {r.n}</Text></View>))}
-        {STG.map((g, i) => {
-          const x = X(i), ok = i <= s.stage, done = (s.stars[i] || 0) > 0, now = i === s.stage, R = REALMS[g[0]];
-          return (
-            <Pressable key={i} disabled={!ok} onPress={() => setOpen(i)} accessibilityLabel={g[1]} style={{ position: "absolute", left: x - 60, top: LAY.st[i], width: 120, alignItems: "center" }}>
-              <Animated.View style={{ width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", backgroundColor: ok ? R.a : "#B8BEC6", borderBottomWidth: 6, borderBottomColor: ok ? "rgba(0,0,0,.25)" : "#8E959D", transform: [{ scale: now && !rm ? pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) : 1 }] }}>
-                <Text style={{ fontSize: 26 }}>{!ok ? "🔒" : done ? "✅" : now ? "▶️" : R.e}</Text>
-              </Animated.View>
-              <Text numberOfLines={2} style={{ fontSize: 11, fontWeight: "700", color: P.ink, textAlign: "center", marginTop: 4 }}>{g[1]}</Text>
-              {done && <Text style={{ fontSize: 11 }}>{"⭐".repeat(s.stars[i])}</Text>}
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    </Animated.View>
-  );
-}
 
 function Stage({ i, close, go }: any) {
   const { s, up, P } = useC(); const [r0, title, kind] = STG[i];
@@ -652,64 +621,6 @@ function OnlineDuel() {
 }
 
 const MON = ["🐀 Rat", "🦇 Bat", "🕷️ Spider", "🐍 Serpent", "🧟 Zombie", "🐺 Wolf", "👻 Ghost", "🦂 Scorpion", "🐉 Drake"];
-function Dungeon({ go }: any) {
-  const { s, up, P } = useC();
-  const [g, setG] = useState<any>(null), [tl, setTl] = useState(20), [load, setLoad] = useState(false), qr = useRef<Q[]>([]), busy = useRef(false), t0 = useRef(0);
-  const pMax = 100 + 20 * (s.hpUp || 0);
-  const mon = (f: number) => { const boss = f % 5 === 0, hp = Math.round((40 + 15 * f) * (boss ? 2 : 1)); return { n: boss ? "👑 " + pk(MON) + " King" : pk(MON), hp, max: hp, boss }; };
-  const nq = (f: number) => {
-    const d = Math.min(3, Math.floor((f - 1) / 3)); let q = qr.current.shift(); if (!q) q = localQ(pk(STG)[2], d);
-    if (qr.current.length < 2 && !busy.current) { busy.current = true; const e = pk(STG); genQs(s, e[1], e[2], d, 5).then((b) => { qr.current.push(...b); busy.current = false; }); }
-    return q;
-  };
-  const begin = async () => { setLoad(true); const e = pk(STG), b = await genQs(s, e[1], e[2], 0, 5); qr.current = b.slice(1); busy.current = false; setLoad(false); setG({ f: 1, m: mon(1), hp: pMax, q: b[0], pick: null, log: ["You enter the dungeon…"], sh: false, db: false, fr: false, hide: [], loot: [0, 0] }); setTl(20); t0.current = Date.now(); };
-  useEffect(() => { if (!g || g.pick !== null || g.dead || g.fr) return; const id = setInterval(() => setTl((t) => Math.max(0, t - 0.1)), 100); return () => clearInterval(id); }, [g?.q, g?.pick, g?.fr, g?.dead]);
-  useEffect(() => { if (g && g.pick === null && !g.fr && !g.dead && tl <= 0) hit(-1); }, [tl]);
-  const hit = (j: number) => {
-    if (!g || g.pick !== null) return; const ok = j === g.q.a; rec(up, g.q.topic, ok, Date.now() - t0.current, g.q);
-    let hp = g.hp, mh = g.m.hp, shd = g.sh, db = g.db; const log = [...g.log];
-    if (ok) { const dmg = (20 + ri(0, 10)) * (db ? 2 : 1); mh -= dmg; db = false; log.unshift(`⚔️ You hit for ${dmg}!`); }
-    else if (shd) { shd = false; log.unshift("🛡️ Shield blocked the hit!"); }
-    else { const dmg = Math.round((12 + g.f * 2) * (g.m.boss ? 1.5 : 1)); hp -= dmg; log.unshift(`💥 ${g.m.n} hits you for ${dmg}.`); }
-    setG({ ...g, pick: j, hp, m: { ...g.m, hp: Math.max(0, mh) }, sh: shd, db, log: log.slice(0, 5) });
-  };
-  const cont = () => {
-    if (g.hp <= 0) { up({ dBest: Math.max(s.dBest, g.f) }); setG({ ...g, dead: true }); return; }
-    if (g.m.hp <= 0) { const c = 10 + g.f * 5, gm = g.f % 5 === 0 ? 3 : rnd() < 0.3 ? 1 : 0, f = g.f + 1; bump(up, "floor"); gain(up, 10 + g.f * 4, c, gm); setG({ ...g, f, m: mon(f), hp: Math.min(pMax, g.hp + 10), q: nq(f), pick: null, hide: [], fr: false, log: [`🏆 Floor cleared! +${c} 🪙${gm ? ` +${gm} 💎` : ""}`, ...g.log].slice(0, 5), loot: [g.loot[0] + c, g.loot[1] + gm] }); }
-    else setG({ ...g, q: nq(g.f), pick: null, hide: [], fr: false });
-    setTl(20); t0.current = Date.now();
-  };
-  const use = (k: string) => {
-    if (!g || g.pick !== null || !(s.inv[k] > 0)) return; const n = { ...g };
-    if (k === "fifty") n.hide = sh([0, 1, 2, 3].filter((x) => x !== g.q.a)).slice(0, 2);
-    if (k === "freeze") n.fr = true; if (k === "shield") n.sh = true; if (k === "double") n.db = true;
-    if (k === "heal") n.hp = Math.min(pMax, g.hp + 40);
-    if (k === "skip") { n.q = nq(g.f); n.hide = []; setTl(20); t0.current = Date.now(); }
-    up((x: any) => ({ inv: { ...x.inv, [k]: x.inv[k] - 1 } })); setG(n);
-  };
-  if (load) return <Spin t="Descending into the dungeon…" />;
-  if (!g || g.dead) return (
-    <ScrollView contentContainerStyle={dpad}><Fade><Card style={{ alignItems: g?.dead ? "center" : undefined }}>
-      <Tx style={{ fontSize: 20, fontWeight: "800" }}>{g?.dead ? `💀 Defeated on floor ${g.f}` : "🏰 Math Dungeon"}</Tx>
-      {g?.dead && <Tx>Loot this run: +{g.loot[0]} 🪙  +{g.loot[1]} 💎</Tx>}
-      <Tx style={{ color: P.mute }}>Answer questions to strike monsters. Wrong answers or timeouts let them hit you. Every 5th floor is a boss. Questions get harder as you descend. Use abilities from the Shop mid-fight.</Tx>
-      <Tx>Your max HP: {pMax} ❤️  •  Deepest floor: {s.dBest}</Tx>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{ABIL.map((a) => <Tx key={a.k} style={{ fontSize: 12 }}>{a.e} {a.n} ×{s.inv[a.k] || 0}</Tx>)}</View>
-      <Btn l={g?.dead ? "Try again" : "Enter the dungeon"} onPress={begin} />
-    </Card></Fade></ScrollView>
-  );
-  return (
-    <ScrollView contentContainerStyle={dpad}>
-      <Card><Tx style={{ fontWeight: "800" }}>Floor {g.f} — {g.m.n}</Tx><Bar c="bad" v={g.m.hp / g.m.max} h={12} /><Tx style={{ fontWeight: "800" }}>You ❤️ {Math.max(0, g.hp)}/{pMax}{g.sh ? "  🛡️" : ""}{g.db ? "  💥" : ""}{g.fr ? "  ❄️" : ""}</Tx><Bar c="ok" v={g.hp / pMax} h={12} />{g.log.map((l: string, k: number) => <Tx key={k} style={{ fontSize: 12, opacity: 1 - k * 0.18 }}>{l}</Tx>)}</Card>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{ABIL.map((a) => <Btn key={a.k} sm c={s.inv[a.k] > 0 ? "vio" : "pri"} dis={!(s.inv[a.k] > 0) || g.pick !== null} l={`${a.e} ${s.inv[a.k] || 0}`} onPress={() => use(a.k)} />)}</View>
-      {g.pick === null && !g.fr && <Bar c={tl < 5 ? "bad" : "pri"} v={tl / 20} h={10} />}
-      <QCard q={g.q} />
-      <Opts q={g.q} pick={g.pick} hide={g.hide} onPick={hit} />
-      {g.pick !== null && <><Why q={g.q} ok={g.pick === g.q.a} go={go} /><Btn c="ok" l={g.hp <= 0 ? "Continue…" : g.m.hp <= 0 ? "Monster defeated! Descend" : "Next attack"} onPress={cont} /></>}
-    </ScrollView>
-  );
-}
-
 function Shop() {
   const { s, up, P } = useC(); const hpCost = 150 + 100 * (s.hpUp || 0);
   const buy = (a: any) => { if (s[a.c] < a.p) return; up((x: any) => ({ [a.c]: x[a.c] - a.p, inv: { ...x.inv, [a.k]: (x.inv[a.k] || 0) + 1 } })); };
@@ -796,7 +707,7 @@ function City() {
         <Tx style={{ fontWeight: "800" }}>Citizens need measurements. Pick a job:</Tx>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{Object.keys(BLD).map((t) => <Chip key={t} l={`${BLD[t].e} ${BLD[t].n}`} onPress={() => { setCt(mkContract(t, c.done)); setInp(""); setMsg(""); setTries(0); }} />)}</View>
         {ct && <><Tx style={{ fontSize: 16, fontWeight: "700" }}>{ct.q}</Tx><Tx style={{ fontSize: 12, color: P.mute }}>Order too little and construction stalls. Too much wastes coins. Within 5% earns ⭐⭐⭐.</Tx>
-          <TextInput value={inp} onChangeText={setInp} placeholder={`Amount in ${ct.unit}`} keyboardType="numeric" style={{ borderWidth: 1.5, borderColor: P.line, borderRadius: 12, padding: 10, color: P.ink, backgroundColor: "#fff" }} />
+          <TextInput value={inp} onChangeText={setInp} placeholder={`Amount in ${ct.unit}`} keyboardType="numeric" style={{ borderWidth: 1.5, borderColor: P.line, borderRadius: 12, padding: 10, color: P.ink, backgroundColor: P.card }} />
           <Btn l="Submit to Inspector" onPress={submit} />
           {tries >= 2 && <><Md t={"**Inspector's working:** " + ct.why} /><Btn sm c="gold" l="New contract" onPress={() => { setCt(null); setTries(0); }} /></>}</>}
       </Card>)}
@@ -805,7 +716,7 @@ function City() {
         <Tx style={{ fontSize: 12, color: P.mute }}>Your city earns 🪙 on its own: buildings give income, and visitors pay and leave likes.</Tx></Card>)}
       {sub === "lab" && (<Card><Tx style={{ fontWeight: "800" }}>Sandbox: formulas for any solid</Tx>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{Object.keys(SHAPES).map((k) => <Chip key={k} l={k} on={shape === k} onPress={() => setShape(k)} />)}</View>
-        <View style={{ flexDirection: "row", gap: 8 }}>{sh2.dims.map((n: string, i: number) => <TextInput key={n} value={dm[i]} onChangeText={(v) => setDm(dm.map((x, j) => (j === i ? v : x)))} placeholder={n} keyboardType="numeric" style={{ flex: 1, borderWidth: 1.5, borderColor: P.line, borderRadius: 12, padding: 8, color: P.ink, backgroundColor: "#fff" }} />)}</View>
+        <View style={{ flexDirection: "row", gap: 8 }}>{sh2.dims.map((n: string, i: number) => <TextInput key={n} value={dm[i]} onChangeText={(v) => setDm(dm.map((x, j) => (j === i ? v : x)))} placeholder={n} keyboardType="numeric" style={{ flex: 1, borderWidth: 1.5, borderColor: P.line, borderRadius: 12, padding: 8, color: P.ink, backgroundColor: P.card }} />)}</View>
         <Tx>{sh2.fv}  →  <Tx style={{ fontWeight: "800" }}>{fm(sh2.V(...dv))}</Tx> units³</Tx><Tx>{sh2.fs}  →  <Tx style={{ fontWeight: "800" }}>{fm(sh2.S(...dv))}</Tx> units²</Tx>
         <Tx style={{ fontSize: 12, color: P.mute }}>Tip: 1 m³ = 1000 litres • 1 m² = 10 000 cm²</Tx></Card>)}
     </ScrollView>
@@ -876,7 +787,7 @@ function Profile() {
   const doImport = () => { try { const o = JSON.parse(imp); up({ ...o, av: { ...DEF.av, ...o.av }, city: { ...DEF.city, ...o.city } }); setNote("Imported!"); setImp(""); } catch { setNote("That backup text isn't valid."); } };
   const testAI = async () => { setTest("Testing…"); try { const r = await llm(s, [{ r: "u", t: "Reply with the single word: OK" }], { max: 20, temp: 0 }); setTest("✅ Connected: " + r.trim().slice(0, 30)); } catch (e) { setTest("❌ " + errText(e)); } };
   const kb = Math.max(1, Math.round(JSON.stringify(syncPayload(s)).length / 102.4) / 10);
-  const ti = (v: string, f: any, ph: string, sec?: boolean) => <TextInput value={v} onChangeText={f} placeholder={ph} secureTextEntry={sec} autoCapitalize="none" autoCorrect={false} style={{ borderWidth: 1.5, borderColor: P.line, borderRadius: 12, padding: 10, color: P.ink, backgroundColor: "#fff" }} />;
+  const ti = (v: string, f: any, ph: string, sec?: boolean) => <TextInput value={v} onChangeText={f} placeholder={ph} secureTextEntry={sec} autoCapitalize="none" autoCorrect={false} style={{ borderWidth: 1.5, borderColor: P.line, borderRadius: 12, padding: 10, color: P.ink, backgroundColor: P.card }} />;
   const topics = Object.entries(s.stats).filter(([, v]: any) => v.t >= 2).sort((a: any, b: any) => b[1].t - a[1].t).slice(0, 6);
   return (
     <ScrollView contentContainerStyle={dpad}>
@@ -913,10 +824,15 @@ function useSave() {
   useEffect(() => { if (!ready) return; const t = setTimeout(() => { AsyncStorage.setItem(KEY, JSON.stringify(ref.current)).catch(() => {}); }, 400); return () => clearTimeout(t); }, [s, ready]);
   return { s, up, ready };
 }
+function TabBtn({ e, on, label, onPress }: any) {
+  const { P, rm } = useC(); const v = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => { Animated.spring(v, { toValue: on ? 1 : 0, useNativeDriver: ND, friction: 5, tension: 120 }).start(); }, [on]);
+  return (<Pressable onPress={onPress} accessibilityLabel={label} style={{ flex: 1, alignItems: "center", paddingVertical: 5, borderRadius: 12, backgroundColor: on ? P.alt : "transparent" }}><Animated.Text style={{ fontSize: 20, transform: [{ scale: rm ? 1 : v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] }) }, { translateY: rm ? 0 : v.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) }] }}>{e}</Animated.Text><Text style={{ fontSize: 10, fontWeight: "700", color: on ? P.pri : P.mute }}>{label}</Text></Pressable>);
+}
 const TABS: [string, string][] = [["quests", "🗺️"], ["practice", "🎯"], ["duels", "⚔️"], ["city", "🏙️"], ["pi", "🦊"], ["more", "⭐"], ["profile", "🙂"]];
 export default function App() {
   const { s, up, ready } = useSave(); const [tab, setTab] = useState("quests"), [draft, setDraft] = useState(""), fade = useRef(new Animated.Value(1)).current;
-  const P = s.cb ? CB : LIGHT, t = T[s.lang] || T.en;
+  const P = { ...(s.cb ? CB : LIGHT), ...((THEMES[s.theme || 0] || THEMES[0]).p) }, t = T[s.lang] || T.en;
   const go = useCallback((tb: string, d?: string) => { if (d) setDraft(d); setTab(tb); }, []);
   useEffect(() => { if (s.rm) return; fade.setValue(0); Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start(); }, [tab]);
   useEffect(() => { if (!SERVER_URL || !s.acct) return; const id = setTimeout(() => api("/sync", { code: s.code, data: syncPayload(s) }), 8000); return () => clearTimeout(id); }, [s]);
@@ -929,11 +845,12 @@ export default function App() {
           <Pressable onPress={() => setTab("profile")} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Avatar av={s.av} size={34} /><Text style={{ color: P.fox, fontWeight: "800", fontSize: 17 }}>MathQuest</Text></Pressable>
           <View style={{ flexDirection: "row", gap: 9 }}>{[["🎖️", "L" + lvlOf(s.xp)], ["🔥", s.streak], ["⚡", s.xp], ["🪙", s.coins], ["💎", s.gems]].map(([e, v]: any) => <Text key={e} style={{ color: P.ink, fontWeight: "700", fontSize: 12 }}>{e}{v}</Text>)}</View>
         </View>
+        <View style={{ height: 3, backgroundColor: P.alt }}><View style={{ height: 3, width: `${Math.round(100 * (s.xp - 40 * (lvlOf(s.xp) - 1) ** 2) / (40 * lvlOf(s.xp) ** 2 - 40 * (lvlOf(s.xp) - 1) ** 2))}%` as any, backgroundColor: P.fox }} /></View>
         <Animated.View style={{ flex: 1, opacity: fade }}>
           {tab === "quests" && <Quests go={go} />}{tab === "practice" && <Practice go={go} />}{tab === "duels" && <Duels go={go} />}{tab === "city" && <City />}{tab === "pi" && <PiChat draft={draft} clear={() => setDraft("")} />}{tab === "more" && <More go={go} />}{tab === "profile" && <Profile />}
         </Animated.View>
         <View style={{ flexDirection: "row", borderTopWidth: 1, borderColor: P.line, backgroundColor: P.card, paddingVertical: 4 }}>
-          {TABS.map(([k, e]) => <Pressable key={k} onPress={() => setTab(k)} accessibilityLabel={t[k]} style={{ flex: 1, alignItems: "center", paddingVertical: 5, borderRadius: 10, backgroundColor: tab === k ? P.alt : "transparent" }}><Text style={{ fontSize: 20 }}>{e}</Text><Text style={{ fontSize: 10, fontWeight: "700", color: tab === k ? P.pri : P.mute }}>{t[k]}</Text></Pressable>)}
+          {TABS.map(([k, e]) => <TabBtn key={k} k={k} e={e} on={tab === k} label={t[k]} onPress={() => setTab(k)} />)}
         </View>
       </SafeAreaView>
     </Ctx.Provider>
@@ -970,9 +887,9 @@ const VAULT: any[] = [
 ];
 function More({ go }: any) {
   const [sub, setSub] = useState("daily");
-  const tabs = [["daily", "📅 Daily"], ["badges", "🏅 Badges"], ["vault", "📚 Formulas"], ["miss", "❌ Mistakes"], ["speed", "⚡ Speed"], ["sheet", "🖨️ Worksheet"]];
+  const tabs = [["daily", "📅 Daily"], ["badges", "🏅 Badges"], ["vault", "📚 Formulas"], ["miss", "❌ Mistakes"], ["speed", "⚡ Speed"], ["sheet", "🖨️ Worksheet"], ["calc", "🧮 Calc"], ["graph", "📈 Graph"], ["units", "📏 Units"], ["g24", "🃏 24 Game"], ["match", "🧠 Match"], ["focus", "⏳ Focus"], ["stats", "📊 Stats"], ["themes", "🎨 Themes"]];
   return (<View style={{ flex: 1 }}><ScrollView horizontal style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6, padding: 10 }}>{tabs.map(([k, l]) => <Chip key={k} l={l} on={sub === k} onPress={() => setSub(k)} />)}</ScrollView>
-    {sub === "daily" ? <Daily go={go} /> : sub === "badges" ? <Badges /> : sub === "vault" ? <Vault /> : sub === "miss" ? <Mistakes go={go} /> : sub === "speed" ? <Speed /> : <Sheet />}</View>);
+    {sub === "daily" ? <Daily go={go} /> : sub === "badges" ? <Badges /> : sub === "vault" ? <Vault /> : sub === "miss" ? <Mistakes go={go} /> : sub === "speed" ? <Speed /> : sub === "sheet" ? <Sheet /> : sub === "calc" ? <Calc /> : sub === "graph" ? <Graph /> : sub === "units" ? <Units /> : sub === "g24" ? <Game24 /> : sub === "match" ? <Match /> : sub === "focus" ? <Focus /> : sub === "stats" ? <Stats go={go} /> : <Themes />}</View>);
 }
 function Daily({ go }: any) {
   const { s, up, P } = useC(); const fresh = s.dq.d === today(), dq = fresh ? s.dq : { ans: 0, ok: 0, stg: 0, duel: 0, cont: 0, floor: 0, cl: {} }, pz = s.pz, [ld, setLd] = useState(false);
@@ -981,6 +898,7 @@ function Daily({ go }: any) {
   const pick = (j: number) => { if (pz.pick !== null) return; const ok = j === pz.q.a; rec(up, pz.q.topic, ok, 15000, pz.q); up({ pz: { ...pz, pick: j, done: true } }); if (ok) gain(up, 40, 25, 2); };
   return (
     <ScrollView contentContainerStyle={dpad}>
+      <LoginCal />
       <Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>📅 Daily quests</Tx>{DQ.map((q) => { const v = Math.min(q.g, dq[q.k] || 0), done = v >= q.g, cl = dq.cl && dq.cl[q.k]; return (<View key={q.k} style={{ gap: 4 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Tx style={{ flex: 1, fontWeight: "700" }}>{q.n} ({v}/{q.g})</Tx><Btn sm c={cl ? "pri" : "ok"} dis={!done || cl} l={cl ? "Claimed" : `+${q.r[0]}XP +${q.r[1]}🪙${q.r[2] ? " +" + q.r[2] + "💎" : ""}`} onPress={() => claim(q)} /></View><Bar c="ok" v={v / q.g} h={6} /></View>); })}<Tx style={{ fontSize: 11, color: P.mute }}>Quests reset every day.</Tx></Card>
       <Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>🧩 Daily puzzle</Tx>{!pz.q || pz.d !== today() ? <Spin t="Cooking up today's puzzle…" /> : <><Tx style={{ fontSize: 16, fontWeight: "700" }}>{pz.q.q}</Tx><Opts q={pz.q} pick={pz.pick} onPick={pick} />{pz.pick !== null && <Why q={pz.q} ok={pz.pick === pz.q.a} go={go} />}{pz.pick !== null && <Tx style={{ fontSize: 12, color: P.mute }}>{pz.pick === pz.q.a ? "+40 XP +25 🪙 +2 💎 earned. " : ""}Come back tomorrow for a new one.</Tx>}</>}</Card>
     </ScrollView>
@@ -994,7 +912,7 @@ function Badges() {
 function Vault() {
   const { P } = useC(); const [q, setQ] = useState(""), [o, setO] = useState(-1), [vals, setVals] = useState<any>({});
   const list = VAULT.map((v, i) => ({ v, i })).filter(({ v }) => (v.n + v.f).toLowerCase().includes(q.toLowerCase()));
-  return (<ScrollView contentContainerStyle={dpad}><TextInput value={q} onChangeText={setQ} placeholder="Search formulas (e.g. cone, slope, interest)" placeholderTextColor={P.mute} style={{ borderWidth: 1.5, borderColor: P.line, borderRadius: 12, padding: 10, color: P.ink, backgroundColor: "#fff" }} />
+  return (<ScrollView contentContainerStyle={dpad}><TextInput value={q} onChangeText={setQ} placeholder="Search formulas (e.g. cone, slope, interest)" placeholderTextColor={P.mute} style={{ borderWidth: 1.5, borderColor: P.line, borderRadius: 12, padding: 10, color: P.ink, backgroundColor: P.card }} />
     {list.map(({ v, i }) => { const cur = (vals[i] || v.v) as number[]; let r: any; try { r = v.c(...cur); r = typeof r === "number" ? fm(r) : r; } catch { r = "—"; }
       return (<Card key={i}><Pressable onPress={() => setO(o === i ? -1 : i)}><Tx style={{ fontWeight: "800" }}>{v.n} {o === i ? "▾" : "▸"}</Tx><Tx style={{ fontFamily: MONO, color: P.pri }}>{v.f}</Tx></Pressable>
         {o === i && <>{v.d.map((nme: string, k: number) => <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Tx style={{ width: 64 }}>{nme}</Tx><Btn sm c="gold" l="−" onPress={() => setVals({ ...vals, [i]: cur.map((x, j) => (j === k ? x - 1 : x)) })} /><Tx style={{ width: 50, textAlign: "center", fontWeight: "800" }}>{cur[k]}</Tx><Btn sm c="gold" l="+" onPress={() => setVals({ ...vals, [i]: cur.map((x, j) => (j === k ? x + 1 : x)) })} /></View>)}<Tx style={{ fontSize: 16, fontWeight: "800" }}>= {r}</Tx></>}</Card>); })}</ScrollView>);
@@ -1015,12 +933,444 @@ function Speed() {
   if (run.over) return (<ScrollView contentContainerStyle={dpad}><Card style={{ alignItems: "center" }}><Tx style={{ fontSize: 40 }}>⚡</Tx><Tx style={{ fontSize: 24, fontWeight: "800" }}>{run.ok} correct of {run.n}</Tx><Tx>+{run.ok * 3} XP  +{run.ok * 2} 🪙</Tx></Card><Btn l="Again" onPress={() => { setRun({ ok: 0, n: 0, q: mkq(0) }); setTl(60); }} /><Btn c="gold" l="Back" onPress={() => setRun(null)} /></ScrollView>);
   return (<ScrollView contentContainerStyle={dpad}><View style={{ flexDirection: "row", justifyContent: "space-between" }}><Tx style={{ fontWeight: "800" }}>⏱ {Math.ceil(tl)}s</Tx><Tx style={{ fontWeight: "800" }}>✅ {run.ok}</Tx></View><Bar c="bad" v={tl / 60} h={10} /><Card><Tx style={{ fontSize: 22, fontWeight: "800" }}>{run.q.q}</Tx></Card><Opts key={run.n} q={run.q} pick={null} onPick={ans} /></ScrollView>);
 }
-function Sheet() {
-  const { P } = useC(); const [rl, setRl] = useState(0), [items, setItems] = useState<Q[]>([]), [key, setKey] = useState(false);
-  const make = () => { const g = STG.filter((x) => x[0] === rl); setItems(Array.from({ length: 10 }, (_, i) => localQ(g[i % g.length][2], Math.min(3, 1 + Math.floor(i / 4))))); setKey(false); };
-  const print = () => { if (Platform.OS !== "web") return; const w = (window as any).open("", "_blank"); if (!w) return; w.document.write(`<html><body style="font-family:sans-serif;padding:24px"><h2>MathQuest worksheet — ${REALMS[rl].n}</h2><ol>${items.map((q) => `<li style="margin:14px 0">${q.q}<br>${q.opts.map((o, j) => `${String.fromCharCode(65 + j)}) ${o}`).join("&nbsp;&nbsp;&nbsp;")}</li>`).join("")}</ol><h3>Answers</h3><p>${items.map((q, i) => `${i + 1}. ${String.fromCharCode(65 + q.a)}`).join(" &nbsp; ")}</p></body></html>`); w.document.close(); w.print(); };
-  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>🖨️ Exam worksheet</Tx><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{REALMS.map((r, i) => <Chip key={i} l={r.e + " " + r.n.split(" ")[0]} on={rl === i} onPress={() => setRl(i)} />)}</View><Btn l="Generate 10 questions" onPress={make} />{items.length > 0 && <><Btn sm c="gold" l={key ? "Hide answers" : "Show answer key"} onPress={() => setKey(!key)} />{Platform.OS === "web" && <Btn sm c="vio" l="🖨️ Print / save as PDF" onPress={print} />}</>}</Card>
-    {items.map((q, i) => <Card key={i}><Tx style={{ fontWeight: "700" }}>{i + 1}. {q.q}</Tx><Tx style={{ fontSize: 12, color: P.mute }}>{q.opts.map((o, j) => `${String.fromCharCode(65 + j)}) ${o}`).join("    ")}</Tx>{key && <Tx style={{ color: P.ok, fontWeight: "800" }}>Answer: {String.fromCharCode(65 + q.a)}) {q.opts[q.a]}</Tx>}</Card>)}</ScrollView>);
+
+/* ============================== SCENERY + QUESTS ============================== */
+const gr = (a: string, b: string): any => (Platform.OS === "web" ? { backgroundImage: `linear-gradient(${a},${b})` } : { backgroundColor: b });
+const rn = (i: number, k = 0) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+const Tri = ({ x, w, h, c, b = 0, o = 1 }: any) => <View pointerEvents="none" style={{ position: "absolute", left: x, bottom: b, width: 0, height: 0, borderLeftWidth: w / 2, borderRightWidth: w / 2, borderBottomWidth: h, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: c, opacity: o }} />;
+const Blob = ({ x, w, h = w, c, b, t, o = 1, rr }: any) => <View pointerEvents="none" style={{ position: "absolute", left: x, width: w, height: h, borderRadius: rr ?? w / 2, backgroundColor: c, opacity: o, ...(t !== undefined ? { top: t } : { bottom: b || 0 }) }} />;
+const Peak = ({ x, w, h, c, cap, b = 0 }: any) => (<><Tri x={x} w={w} h={h} c={c} b={b} />{cap && <Tri x={x + (w * 0.64) / 2} w={w * 0.36} h={h * 0.36} c={cap} b={b + h * 0.64} />}</>);
+function useLoop(dur: number, delay = 0) {
+  const { rm } = useC(); const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { if (rm) return; const l = Animated.loop(Animated.sequence([Animated.delay(delay), Animated.timing(v, { toValue: 1, duration: dur, easing: Easing.linear, useNativeDriver: ND })])); l.start(); return () => l.stop(); }, [rm]);
+  return v;
+}
+function Drift({ W, y, dur = 40000, delay = 0, children, rev }: any) {
+  const v = useLoop(dur, delay);
+  return <Animated.View pointerEvents="none" style={{ position: "absolute", top: y, left: 0, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: rev ? [W + 40, -160] : [-160, W + 40] }) }] }}>{children}</Animated.View>;
+}
+function Bob({ x, y, dur = 2600, amp = 8, children, delay = 0 }: any) {
+  const { rm } = useC(); const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { if (rm) return; const l = Animated.loop(Animated.sequence([Animated.delay(delay), Animated.timing(v, { toValue: 1, duration: dur, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }), Animated.timing(v, { toValue: 0, duration: dur, easing: Easing.inOut(Easing.sin), useNativeDriver: ND })])); l.start(); return () => l.stop(); }, [rm]);
+  return <Animated.View pointerEvents="none" style={{ position: "absolute", left: x, top: y, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, amp] }) }] }}>{children}</Animated.View>;
+}
+function Twinkle({ x, y, s, dur, delay }: any) {
+  const v = useLoop(dur, delay);
+  return <Animated.View pointerEvents="none" style={{ position: "absolute", left: x, top: y, width: s, height: s, borderRadius: s, backgroundColor: "#fff", opacity: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.15, 1, 0.15] }) }} />;
+}
+function Flake({ x, W, H, s, dur, delay }: any) {
+  const v = useLoop(dur, delay);
+  return <Animated.View pointerEvents="none" style={{ position: "absolute", left: x, top: -10, width: s, height: s, borderRadius: s, backgroundColor: "#fff", opacity: 0.85, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, H] }) }, { translateX: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 14, -6] }) }] }} />;
+}
+function Pulse({ children, dur = 3000, lo = 0.35, hi = 0.8, style }: any) {
+  const v = useLoop(dur);
+  return <Animated.View pointerEvents="none" style={[style, { opacity: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [lo, hi, lo] }) }]}>{children}</Animated.View>;
+}
+const Cloud = ({ s = 1, o = 0.9 }: any) => (<View style={{ width: 110 * s, height: 44 * s, opacity: o }}><Blob x={0} b={0} w={60 * s} h={28 * s} c="#fff" rr={20 * s} /><Blob x={24 * s} b={8 * s} w={50 * s} h={36 * s} c="#fff" rr={20 * s} /><Blob x={56 * s} b={0} w={54 * s} h={26 * s} c="#fff" rr={20 * s} /></View>);
+const Sun = ({ x, t, s = 70, c = "#FFE066" }: any) => (<><Blob x={x - s * 0.4} t={t - s * 0.4} w={s * 1.8} c={c} o={0.18} /><Blob x={x} t={t} w={s} c={c} /></>);
+const Tree = ({ x, b, s = 1, c = "#2F7D32" }: any) => (<><View pointerEvents="none" style={{ position: "absolute", left: x + 9 * s, bottom: b, width: 6 * s, height: 14 * s, backgroundColor: "#6B4423" }} /><Tri x={x} w={24 * s} h={26 * s} c={c} b={b + 10 * s} /><Tri x={x + 3 * s} w={18 * s} h={20 * s} c={c} b={b + 24 * s} /></>);
+
+const SCENES: ((W: number, H: number) => any)[] = [
+  (W, H) => (<>{/* Number Valley: rolling hills, sun, clouds, trees */}
+    <Sun x={W * 0.72} t={H * 0.1} /><Drift W={W} y={H * 0.08} dur={52000}><Cloud s={1.1} /></Drift><Drift W={W} y={H * 0.2} dur={70000} delay={9000}><Cloud s={0.8} o={0.8} /></Drift>
+    <Blob x={-W * 0.4} w={W * 1.3} c="#B8E39A" b={-W * 0.78} /><Blob x={W * 0.2} w={W * 1.4} c="#9BD67A" b={-W * 0.85} /><Blob x={-W * 0.2} w={W * 1.2} c="#7CC45B" b={-W * 0.78} />
+    <Tree x={W * 0.12} b={H * 0.17} s={1.2} /><Tree x={W * 0.2} b={H * 0.15} s={0.9} c="#3C9A40" /><Tree x={W * 0.78} b={H * 0.1} s={1.3} /><Tree x={W * 0.88} b={H * 0.13} s={0.8} c="#3C9A40" /></>),
+  (W, H) => (<>{/* Algebra Peaks: layered mountains with snow caps */}
+    <Sun x={W * 0.15} t={H * 0.07} s={54} c="#FFF3B0" /><Drift W={W} y={H * 0.17} dur={60000}><Cloud s={1} /></Drift>
+    <Peak x={-W * 0.1} w={W * 0.8} h={H * 0.5} c="#9FB6DC" cap="#fff" /><Peak x={W * 0.35} w={W * 0.85} h={H * 0.58} c="#8CA6D2" cap="#fff" />
+    <Drift W={W} y={H * 0.36} dur={45000} delay={5000} rev><Cloud s={1.3} o={0.75} /></Drift>
+    <Peak x={-W * 0.25} w={W * 0.9} h={H * 0.38} c="#5F7FB8" cap="#EAF1FF" /><Peak x={W * 0.3} w={W * 0.9} h={H * 0.34} c="#4C6DA6" cap="#EAF1FF" /><Peak x={W * 0.6} w={W * 0.7} h={H * 0.26} c="#3E5C94" />
+    <Blob x={-W * 0.2} w={W * 1.5} c="#2F4A7C" b={-W * 1.2} /></>),
+  (W, H) => (<>{/* Geometry Isles: sea, islands, boat */}
+    <Sun x={W * 0.6} t={H * 0.12} s={80} c="#FFD27A" /><Drift W={W} y={H * 0.1} dur={65000}><Cloud /></Drift>
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: H * 0.5, ...gr("#58C4EA", "#0B7FB8") }} />
+    <Blob x={W * 0.08} w={150} h={150} c="#F2D49B" b={H * 0.3 - 105} /><Blob x={W * 0.08 + 25} w={100} h={100} c="#6FBF4F" b={H * 0.3 - 40} /><Bob x={W * 0.08 + 50} y={H * 0.5 - 120} amp={4}><Text style={{ fontSize: 38 }}>🌴</Text></Bob>
+    <Blob x={W * 0.62} w={110} h={110} c="#F2D49B" b={H * 0.18 - 75} /><Blob x={W * 0.62 + 18} w={74} h={74} c="#7CC45B" b={H * 0.18 - 28} /><Bob x={W * 0.62 + 35} y={H * 0.62 - 20} amp={4} delay={600}><Text style={{ fontSize: 30 }}>🌴</Text></Bob>
+    <Bob x={W * 0.38} y={H * 0.62} amp={7} dur={2200}><Text style={{ fontSize: 34 }}>⛵</Text></Bob>
+    {[0, 1, 2, 3, 4].map((i) => <Drift key={i} W={W} y={H * (0.55 + i * 0.09)} dur={26000 + i * 4000} delay={i * 2500}><View style={{ width: 54, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,.45)" }} /></Drift>)}</>),
+  (W, H) => (<>{/* Trig Tundra: aurora, icy peaks, snowfall */}
+    <Pulse dur={7000} lo={0.25} hi={0.65} style={{ position: "absolute", left: -W * 0.2, top: H * 0.06, width: W * 1.4, height: H * 0.16, transform: [{ rotate: "-6deg" }] }}><View style={{ flex: 1, borderRadius: 80, backgroundColor: "#7BF2C6" }} /></Pulse>
+    <Pulse dur={9000} lo={0.2} hi={0.55} style={{ position: "absolute", left: -W * 0.1, top: H * 0.14, width: W * 1.3, height: H * 0.12, transform: [{ rotate: "4deg" }] }}><View style={{ flex: 1, borderRadius: 80, backgroundColor: "#B79BFF" }} /></Pulse>
+    <Peak x={-W * 0.1} w={W * 0.8} h={H * 0.42} c="#AFB6E6" cap="#fff" /><Peak x={W * 0.4} w={W * 0.8} h={H * 0.5} c="#9AA3DB" cap="#fff" /><Peak x={W * 0.05} w={W * 0.7} h={H * 0.3} c="#8590CF" cap="#fff" />
+    <Blob x={-W * 0.3} w={W * 1.6} c="#F4F6FF" b={-W * 1.25} /><Tree x={W * 0.15} b={H * 0.09} s={1} c="#5D7FA8" /><Tree x={W * 0.7} b={H * 0.07} s={1.2} c="#5D7FA8" />
+    {Array.from({ length: 16 }, (_, i) => <Flake key={i} x={rn(i) * W} W={W} H={H} s={3 + rn(i, 2) * 4} dur={7000 + rn(i, 3) * 7000} delay={rn(i, 4) * 6000} />)}</>),
+  (W, H) => (<>{/* Data & Chance Bay: waves, floating dice */}
+    <Sun x={W * 0.2} t={H * 0.1} s={60} c="#FFF3B0" /><Drift W={W} y={H * 0.12} dur={58000}><Cloud /></Drift>
+    <Bob x={W * 0.1} y={H * 0.3} amp={14} dur={2800}><Text style={{ fontSize: 38 }}>🎲</Text></Bob><Bob x={W * 0.55} y={H * 0.22} amp={12} dur={3300} delay={700}><Text style={{ fontSize: 30 }}>🎲</Text></Bob><Bob x={W * 0.78} y={H * 0.4} amp={10} dur={2400} delay={300}><Text style={{ fontSize: 34 }}>🪙</Text></Bob>
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: H * 0.55, ...gr("#4FC1CB", "#0A7C86") }} />
+    {[0, 1, 2].map((i) => <Drift key={i} W={W * 0.4} y={H * (0.46 + i * 0.12)} dur={9000 + i * 3000} delay={i * 1500} rev={i % 2 === 1}><View style={{ width: W * 1.4, height: 46, borderRadius: 40, backgroundColor: ["#7FDDE4", "#4FC1CB", "#2AA5B0"][i], opacity: 0.55 }} /></Drift>)}
+    <Bob x={W * 0.3} y={H * 0.5} amp={6}><Text style={{ fontSize: 32 }}>🚤</Text></Bob></>),
+  (W, H) => (<>{/* Precalc Plateau: desert mesas, dunes, cacti */}
+    <Sun x={W * 0.5} t={H * 0.1} s={100} c="#FFD9A0" />
+    <Blob x={W * 0.05} w={W * 0.4} h={H * 0.34} c="#C97B52" b={0} rr={14} /><Blob x={W * 0.5} w={W * 0.46} h={H * 0.44} c="#B8643E" b={0} rr={14} /><Blob x={-W * 0.1} w={W * 0.3} h={H * 0.24} c="#D98F63" b={0} rr={12} />
+    <Blob x={-W * 0.3} w={W * 1.2} c="#EFC48F" b={-W * 0.82} /><Blob x={W * 0.3} w={W * 1.3} c="#E5B278" b={-W * 0.88} />
+    <Text style={{ position: "absolute", left: W * 0.14, bottom: H * 0.1, fontSize: 30 }}>🌵</Text><Text style={{ position: "absolute", left: W * 0.82, bottom: H * 0.07, fontSize: 36 }}>🌵</Text><Drift W={W} y={H * 0.3} dur={80000}><Text style={{ fontSize: 18, opacity: 0.6 }}>🦅</Text></Drift></>),
+  (W, H) => (<>{/* Calculus Citadel: dusk, moon, castle, bats */}
+    <Blob x={W * 0.7} t={H * 0.08} w={64} c="#FFF3D6" /><Blob x={W * 0.7 + 14} t={H * 0.08 - 6} w={58} c="#6B3E5E" />
+    {[0, 1, 2, 3, 4, 5].map((i) => <Twinkle key={i} x={rn(i, 7) * W} y={rn(i, 8) * H * 0.3} s={2.5} dur={3000 + i * 400} delay={i * 300} />)}
+    <Blob x={-W * 0.3} w={W * 1.6} c="#2A1A2E" b={-W * 1.2} />
+    <View pointerEvents="none" style={{ position: "absolute", left: W * 0.2, bottom: H * 0.1, width: W * 0.6, height: H * 0.28, backgroundColor: "#2A1A2E" }} />
+    {[[0.14, 0.34, 54], [0.74, 0.34, 54], [0.42, 0.46, 70]].map(([x, h, w]: any, i) => (<View key={i}><View pointerEvents="none" style={{ position: "absolute", left: W * x, bottom: H * 0.1, width: w, height: H * h, backgroundColor: "#2A1A2E" }} /><Tri x={W * x - 4} w={w + 8} h={w * 0.8} c="#4A2C4F" b={H * 0.1 + H * h} />{[0, 1].map((k) => <View key={k} pointerEvents="none" style={{ position: "absolute", left: W * x + w * 0.3, bottom: H * 0.1 + H * h * (0.5 + k * 0.28), width: 8, height: 12, borderRadius: 4, backgroundColor: "#FFC75F", opacity: 0.9 }} />)}</View>))}
+    <Drift W={W} y={H * 0.18} dur={22000}><Text style={{ fontSize: 20 }}>🦇</Text></Drift><Drift W={W} y={H * 0.28} dur={30000} delay={6000} rev><Text style={{ fontSize: 16 }}>🦇</Text></Drift></>),
+  (W, H) => (<>{/* Beyond Summit: starfield, planets, comet, dark peaks */}
+    {Array.from({ length: 44 }, (_, i) => <Twinkle key={i} x={rn(i, 1) * W} y={rn(i, 2) * H * 0.75} s={1.5 + rn(i, 3) * 2.5} dur={2200 + rn(i, 4) * 3000} delay={rn(i, 5) * 3000} />)}
+    <Bob x={W * 0.7} y={H * 0.1} amp={6} dur={5000}><View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: "#7C6AE6" }}><View style={{ position: "absolute", left: 10, top: 14, width: 26, height: 26, borderRadius: 13, backgroundColor: "#9A8BF0" }} /><View style={{ position: "absolute", left: -14, top: 36, width: 112, height: 12, borderRadius: 8, borderWidth: 2, borderColor: "rgba(255,230,160,.7)" }} /></View></Bob>
+    <Bob x={W * 0.12} y={H * 0.26} amp={5} dur={4200}><View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: "#F4A6B8" }} /></Bob>
+    <Drift W={W} y={H * 0.12} dur={14000} delay={3000}><View style={{ width: 90, height: 3, borderRadius: 3, backgroundColor: "rgba(255,255,255,.85)" }} /></Drift>
+    <Pulse dur={8000} lo={0.1} hi={0.35} style={{ position: "absolute", left: -W * 0.1, top: H * 0.3, width: W * 1.2, height: H * 0.14, transform: [{ rotate: "-5deg" }] }}><View style={{ flex: 1, borderRadius: 80, backgroundColor: "#6C8CFF" }} /></Pulse>
+    <Peak x={-W * 0.2} w={W * 0.9} h={H * 0.3} c="#1A1D52" cap="#4A4D9C" /><Peak x={W * 0.3} w={W * 0.9} h={H * 0.36} c="#14173F" cap="#4A4D9C" /><Blob x={-W * 0.3} w={W * 1.6} c="#0B0D2E" b={-W * 1.3} /></>),
+];
+const SKY = [["#86CFF2", "#E9F8DC"], ["#5B8DEF", "#DCE9FB"], ["#7EC8E3", "#FDEBCB"], ["#B3B0EE", "#EFF1FF"], ["#66C7D1", "#D8F4F6"], ["#F29B5B", "#FBE3D0"], ["#3E2A57", "#F0907A"], ["#080A30", "#34368A"]];
+function Scenery({ bg, ri, scrollY, W, H }: any) {
+  const par = scrollY.interpolate({ inputRange: [0, LAY.H], outputRange: [0, -90], extrapolate: "clamp" });
+  return (
+    <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: H + 90, transform: [{ translateY: par }] }}>
+      {SCENES.map((sc, i) => Math.abs(i - ri) > 1 ? null : (
+        <Animated.View key={i} pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: H + 90, overflow: "hidden", opacity: bg.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: "clamp" }) }}>
+          <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, ...gr(SKY[i][0], SKY[i][1]) }} />
+          <View style={{ position: "absolute", left: 0, top: 0, width: W, height: H + 90, alignSelf: "center" }}>{sc(W, H + 90)}</View>
+        </Animated.View>))}
+    </Animated.View>
+  );
+}
+function Quests({ go }: any) {
+  const { s, P, rm } = useC(); const { width, height } = useWindowDimensions(); const W = Math.min(width, 520), VW = width;
+  const [open, setOpen] = useState<number | null>(null), cur = Math.min(s.stage, STG.length - 1), [ri, setRi] = useState(STG[cur][0]);
+  const bg = useRef(new Animated.Value(STG[cur][0])).current, vr = useRef(STG[cur][0]), sc = useRef<any>(null), pulse = useRef(new Animated.Value(0)).current, scrollY = useRef(new Animated.Value(0)).current;
+  useEffect(() => { if (rm) return; const l = Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: ND }), Animated.timing(pulse, { toValue: 0, duration: 900, useNativeDriver: ND })])); l.start(); return () => l.stop(); }, [rm]);
+  useEffect(() => { const t = setTimeout(() => (sc.current?.getNode?.() || sc.current)?.scrollTo?.({ y: Math.max(0, LAY.st[cur] - 260), animated: false }), 60); return () => clearTimeout(t); }, [open]);
+  const onScroll = (e: any) => { const y = e.nativeEvent.contentOffset.y + 240; let r = 0; LAY.hd.forEach((h, i) => { if (y >= h) r = i; }); if (r !== vr.current) { vr.current = r; setRi(r); Animated.timing(bg, { toValue: r, duration: rm ? 0 : 900, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(); } };
+  if (open !== null) return <Stage i={open} close={() => setOpen(null)} go={go} />;
+  const X = (i: number) => W / 2 + Math.sin(i * 0.85) * Math.min(95, W * 0.24), maxR = STG[Math.min(s.stage, STG.length - 1)][0];
+  const pill = (dark: boolean) => ({ backgroundColor: "rgba(255,255,255,.88)", borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2, marginTop: 4, ...(dark ? {} : {}) });
+  return (
+    <View style={{ flex: 1, backgroundColor: SKY[0][0], overflow: "hidden" }}>
+      <Scenery bg={bg} ri={ri} scrollY={scrollY} W={VW} H={Math.max(height - 140, 520)} />
+      <Animated.ScrollView ref={sc} onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: ND, listener: onScroll })} scrollEventThrottle={16} contentContainerStyle={{ height: LAY.H, width: W, alignSelf: "center" }}>
+        {STG.map((g, i) => { if (!i) return null; const x1 = X(i - 1), y1 = LAY.st[i - 1] + 34, x2 = X(i), y2 = LAY.st[i] + 34, len = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1), on = i <= s.stage; return <View key={"c" + i} style={{ position: "absolute", left: (x1 + x2) / 2 - len / 2, top: (y1 + y2) / 2 - 4, width: len, height: 8, borderRadius: 4, backgroundColor: on ? REALMS[g[0]].a : "rgba(255,255,255,.45)", borderWidth: on ? 0 : 1, borderColor: "rgba(0,0,0,.08)", transform: [{ rotate: ang + "rad" }] }} />; })}
+        {REALMS.map((r, i) => (<View key={"h" + i} style={{ position: "absolute", top: LAY.hd[i], left: 12, right: 12, height: HDR - 28, borderRadius: 20, backgroundColor: r.a, padding: 14, justifyContent: "center", opacity: 0.96, ...(Platform.OS === "web" ? { boxShadow: "0 6px 20px rgba(0,0,0,.18)" } as any : { elevation: 4 }) }}><Text style={{ color: "#fff", fontSize: 12, fontWeight: "700", opacity: 0.85 }}>REALM {i + 1} of 8{i > maxR ? "  🔒" : ""}</Text><Text style={{ color: "#fff", fontSize: 21, fontWeight: "800" }}>{r.e} {r.n}</Text></View>))}
+        {STG.map((g, i) => {
+          const x = X(i), ok = i <= s.stage, done = (s.stars[i] || 0) > 0, now = i === s.stage, R = REALMS[g[0]];
+          return (
+            <Pressable key={i} disabled={!ok} onPress={() => setOpen(i)} accessibilityLabel={g[1]} style={{ position: "absolute", left: x - 60, top: LAY.st[i], width: 120, alignItems: "center" }}>
+              {now && <View style={{ position: "absolute", left: 6, top: -4 }}><Avatar av={s.av} size={34} /></View>}
+              <Animated.View style={{ width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", backgroundColor: ok ? R.a : "#B8BEC6", borderBottomWidth: 6, borderBottomColor: ok ? "rgba(0,0,0,.25)" : "#8E959D", borderWidth: now ? 3 : 0, borderColor: "#fff", transform: [{ scale: now && !rm ? pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) : 1 }] }}>
+                <Text style={{ fontSize: 26 }}>{!ok ? "🔒" : done ? "✅" : now ? "▶️" : R.e}</Text>
+              </Animated.View>
+              <View style={pill(false)}><Text numberOfLines={2} style={{ fontSize: 11, fontWeight: "700", color: "#16202A", textAlign: "center" }}>{g[1]}</Text></View>
+              {done && <Text style={{ fontSize: 11, marginTop: 2 }}>{"⭐".repeat(s.stars[i])}</Text>}
+            </Pressable>
+          );
+        })}
+      </Animated.ScrollView>
+      <View style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center" }} pointerEvents="box-none"><View style={{ flexDirection: "row", gap: 4, backgroundColor: "rgba(255,255,255,.82)", borderRadius: 999, padding: 4 }}>{REALMS.map((r, i) => <Pressable key={i} disabled={i > maxR} onPress={() => sc.current?.getNode ? sc.current.getNode().scrollTo({ y: LAY.hd[i] - 16, animated: true }) : sc.current?.scrollTo({ y: LAY.hd[i] - 16, animated: true })} accessibilityLabel={r.n} style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: ri === i ? r.a : "transparent", opacity: i > maxR ? 0.35 : 1 }}><Text style={{ fontSize: 14 }}>{r.e}</Text></Pressable>)}</View></View>
+    </View>
+  );
 }
 
-export { More, Daily, Badges, Vault, Mistakes, Speed, Sheet, Quests, Practice, Duels, City, PiChat, Profile, Stage, GEN, STG, localQ, cleanQ, cityMeters, mkContract, drawCity, Ctx, DEF, LIGHT };
+/* ============================== DUNGEON (immersive) ============================== */
+const ZONES: any[] = [
+  { n: "Forgotten Crypt", g: ["#262C3B", "#0C0E15"], w: "#323A4F", fx: "#9FB3D9", mon: ["🐀 Rat", "🦇 Bat", "🕷️ Spider", "💀 Skeleton"], boss: "🧟 Zombie Lord" },
+  { n: "Moss Catacombs", g: ["#1E3126", "#0A130E"], w: "#2B4A37", fx: "#9BE3B0", mon: ["🐍 Serpent", "🦂 Scorpion", "👻 Ghost", "🐺 Dire Wolf"], boss: "🧙 Lich" },
+  { n: "Ember Depths", g: ["#47211A", "#140807"], w: "#5C2E22", fx: "#FFB27A", mon: ["👹 Ogre", "👺 Goblin Brute", "🦖 Raptor", "🐲 Drakeling"], boss: "🐉 Magma Dragon" },
+  { n: "Void Abyss", g: ["#2B1A4A", "#0A0614"], w: "#3C2766", fx: "#C9A8FF", mon: ["👻 Wraith", "👽 Void Spawn", "😈 Imp", "🦑 Tentacle"], boss: "🦑 Abyss Kraken" },
+];
+const DDIF: any[] = [{ k: "Easy", hp: 0.8, dm: 0.7, q: -1, rw: 0.8, e: "🟢" }, { k: "Normal", hp: 1, dm: 1, q: 0, rw: 1, e: "🟡" }, { k: "Hard", hp: 1.3, dm: 1.3, q: 1, rw: 1.5, e: "🟠" }, { k: "Nightmare", hp: 1.7, dm: 1.7, q: 2, rw: 2.2, e: "🔴" }];
+const zoneOf = (f: number) => ZONES[Math.min(3, Math.floor((f - 1) / 5))];
+const mkMon = (f: number, dif: any) => { const z = zoneOf(f), boss = f % 5 === 0, hp = Math.round((40 + 15 * f) * (boss ? 2 : 1) * dif.hp), n = boss ? z.boss : pk(z.mon); return { n, ic: n.split(" ")[0], hp, max: hp, boss }; };
+const medal = (i: number) => (i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`);
+
+function Torch({ x, dur, delay, fx }: any) {
+  const v = useLoop(dur, delay);
+  return (<View pointerEvents="none" style={{ position: "absolute", left: x, top: 70, alignItems: "center", width: 60 }}>
+    <Animated.View style={{ position: "absolute", top: -34, width: 120, height: 120, borderRadius: 60, backgroundColor: "#FF9A3C", opacity: v.interpolate({ inputRange: [0, 0.3, 0.6, 1], outputRange: [0.1, 0.22, 0.13, 0.1] }) }} />
+    <Animated.Text style={{ fontSize: 30, transform: [{ scale: v.interpolate({ inputRange: [0, 0.3, 0.6, 1], outputRange: [1, 1.18, 0.94, 1] }) }, { rotate: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["-4deg", "5deg", "-4deg"] }) }] }}>🔥</Animated.Text>
+    <View style={{ width: 8, height: 30, backgroundColor: "#4A3322", borderRadius: 3 }} /></View>);
+}
+function DungeonBg({ f, boss, W, H }: any) {
+  const z = zoneOf(f), cols = Math.ceil(W / 84) + 1, rows = Math.ceil(H / 38) + 1;
+  const bricks = useMemo(() => { const a: any[] = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) a.push(<View key={r + "-" + c} style={{ position: "absolute", left: c * 84 - (r % 2 ? 42 : 0), top: r * 38, width: 82, height: 36, backgroundColor: z.w, opacity: 0.18 + rn(r * 31 + c, 9) * 0.22, borderRadius: 3 }} />); return a; }, [z.n, cols, rows]);
+  return (<View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, overflow: "hidden", ...gr(z.g[0], z.g[1]) }}>
+    {bricks}
+    <Torch x={W * 0.04} dur={1400} delay={0} fx={z.fx} /><Torch x={W - 64 - W * 0.04} dur={1700} delay={400} fx={z.fx} />
+    <Drift W={W} y={H * 0.55} dur={42000}><View style={{ width: W * 0.9, height: 70, borderRadius: 40, backgroundColor: "rgba(200,210,235,.07)" }} /></Drift>
+    <Drift W={W} y={H * 0.75} dur={55000} delay={7000} rev><View style={{ width: W * 0.8, height: 60, borderRadius: 40, backgroundColor: "rgba(200,210,235,.06)" }} /></Drift>
+    {boss && <Pulse dur={2200} lo={0.05} hi={0.2} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}><View style={{ flex: 1, backgroundColor: "#FF1E1E" }} /></Pulse>}
+    <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, ...(Platform.OS === "web" ? { boxShadow: "inset 0 0 150px 50px rgba(0,0,0,.88)" } as any : { borderWidth: 26, borderColor: "rgba(0,0,0,.35)" }) }} />
+  </View>);
+}
+function FloatNum({ t, c, side }: any) {
+  const v = useRef(new Animated.Value(0)).current; const { rm } = useC();
+  useEffect(() => { Animated.timing(v, { toValue: 1, duration: rm ? 0 : 950, easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start(); }, []);
+  return <Animated.Text pointerEvents="none" style={{ position: "absolute", alignSelf: "center", [side === "p" ? "bottom" : "top"]: side === "p" ? 6 : 24, left: side === "p" ? "38%" : "46%", fontSize: 26, fontWeight: "900", color: c, textShadowColor: "#000", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 }, opacity: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -56] }) }, { scale: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0.6, 1.35, 1] }) }] } as any}>{t}</Animated.Text>;
+}
+function DoorOverlay({ v, title, sub, W }: any) {
+  return (<View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 30 }}>
+    {[0, 1].map((k) => <Animated.View key={k} style={{ position: "absolute", top: 0, bottom: 0, [k ? "right" : "left"]: 0, width: "50%", backgroundColor: "#2E1F12", borderColor: "#1A1109", borderWidth: 3, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, k ? W / 2 + 10 : -W / 2 - 10] }) }] }}>
+      {[0.22, 0.7].map((p) => <View key={p} style={{ position: "absolute", left: 0, right: 0, top: `${p * 100}%` as any, height: 14, backgroundColor: "#55565C" }} />)}
+      <View style={{ position: "absolute", [k ? "left" : "right"]: 14, top: "48%", width: 18, height: 18, borderRadius: 9, backgroundColor: "#C9A13B" }} /></Animated.View>)}
+    <Animated.View style={{ position: "absolute", left: 0, right: 0, top: "40%", alignItems: "center", opacity: v.interpolate({ inputRange: [0, 0.2, 0.6], outputRange: [1, 1, 0] }) }}><Text style={{ color: "#F5E6C4", fontSize: 30, fontWeight: "900", letterSpacing: 2 }}>{title}</Text><Text style={{ color: "#C9B58A", fontSize: 13, marginTop: 4 }}>{sub}</Text></Animated.View>
+  </View>);
+}
+function Dungeon({ go }: any) {
+  const { s, up, P, rm } = useC(); const { width, height } = useWindowDimensions(); const W = Math.min(width, 560), H = Math.max(height - 130, 560);
+  const [g, setG] = useState<any>(null), [tl, setTl] = useState(20), [load, setLoad] = useState(false), [dif, setDif] = useState(1), [tab, setTab] = useState("local"), [glob, setGlob] = useState<any>(null), [fl, setFl] = useState<any[]>([]), [door, setDoor] = useState<any>(null), [res, setRes] = useState<any>(null);
+  const qr = useRef<Q[]>([]), busy = useRef(false), t0 = useRef(0), fid = useRef(0);
+  const mShake = useRef(new Animated.Value(0)).current, mLunge = useRef(new Animated.Value(0)).current, mDie = useRef(new Animated.Value(1)).current, flash = useRef(new Animated.Value(0)).current, sShake = useRef(new Animated.Value(0)).current, doorV = useRef(new Animated.Value(1)).current, idle = useLoop(2200), hurt = useRef(new Animated.Value(0)).current;
+  const pMax = 100 + 20 * (s.hpUp || 0), D = DDIF[g?.dif ?? dif];
+  const T = (v: any, to: number, d: number, extra: any = {}) => Animated.timing(v, { toValue: to, duration: rm ? 0 : d, useNativeDriver: ND, ...extra });
+  const spawn = (t: string, c: string, side: string) => { const id = ++fid.current; setFl((a) => [...a, { id, t, c, side }]); setTimeout(() => setFl((a) => a.filter((x) => x.id !== id)), 1000); };
+  const shakeM = () => { Animated.parallel([Animated.sequence([-14, 14, -10, 10, -5, 0].map((x) => T(mShake, x, 45))), Animated.sequence([T(flash, 0.55, 60), T(flash, 0, 260)])]).start(); };
+  const lunge = () => { Animated.sequence([T(mLunge, 1, 170, { easing: Easing.in(Easing.cubic) }), T(mLunge, 0, 220)]).start(() => { Animated.parallel([Animated.sequence([-12, 12, -8, 8, 0].map((x) => T(sShake, x, 40))), Animated.sequence([T(hurt, 0.5, 50), T(hurt, 0, 350)])]).start(); }); };
+  const openDoor = (title: string, sub: string) => { setDoor({ title, sub }); doorV.setValue(0); Animated.sequence([Animated.delay(rm ? 0 : 500), T(doorV, 1, 750, { easing: Easing.inOut(Easing.cubic) })]).start(() => setDoor(null)); };
+  const spawnIn = () => { mDie.setValue(0); mLunge.setValue(0); Animated.spring(mDie, { toValue: 1, useNativeDriver: ND, friction: 5, tension: 70 }).start(); };
+  const nq = (f: number) => {
+    const d = clamp(Math.floor((f - 1) / 3) + D.q, 0, 3); let q = qr.current.shift(); if (!q) q = localQ(pk(STG)[2], d);
+    if (qr.current.length < 2 && !busy.current) { busy.current = true; const e = pk(STG); genQs(s, e[1], e[2], d, 5).then((b) => { qr.current.push(...b); busy.current = false; }); }
+    return q;
+  };
+  const begin = async () => {
+    setLoad(true); setRes(null); const e = pk(STG), b = await genQs(s, e[1], e[2], clamp(DDIF[dif].q, 0, 3), 5); qr.current = b.slice(1); busy.current = false; setLoad(false);
+    setG({ f: 1, dif, m: mkMon(1, DDIF[dif]), hp: pMax, q: b[0], pick: null, log: ["You push open the dungeon door…"], sh: false, db: false, fr: false, hide: [], loot: [0, 0], combo: 0, kills: 0, chest: null, dmgDone: 0 });
+    setTl(20); t0.current = Date.now(); mDie.setValue(1); mLunge.setValue(0); openDoor("FLOOR 1", zoneOf(1).n);
+  };
+  const finish = (x: any, why: string) => {
+    const sc = x.f * 100 + x.loot[0] + x.kills * 10, row = { name: s.name || "Hero", f: x.f, sc, dif: DDIF[x.dif].k, d: today() };
+    const dlb = [...(s.dlb || []), row].sort((a: any, b: any) => b.sc - a.sc).slice(0, 10), rank = dlb.indexOf(row);
+    up({ dBest: Math.max(s.dBest, x.f), dlb }); api("/score", { g: "dungeon", name: row.name, score: sc, f: x.f, dif: row.dif });
+    setRes({ ...row, rank, why, loot: x.loot, kills: x.kills }); setG(null);
+  };
+  useEffect(() => { if (!g || g.pick !== null || g.fr) return; const id = setInterval(() => setTl((t) => Math.max(0, t - 0.1)), 100); return () => clearInterval(id); }, [g?.q, g?.pick, g?.fr, !!g]);
+  useEffect(() => { if (g && g.pick === null && !g.fr && tl <= 0) hit(-1); }, [tl]);
+  useEffect(() => { if (tab !== "global" || !SERVER_URL) return; setGlob(null); api("/top", { g: "dungeon" }).then((r: any) => setGlob(r?.top || [])); }, [tab]);
+  const hit = (j: number) => {
+    if (!g || g.pick !== null) return; const ms = Date.now() - t0.current, ok = j === g.q.a; rec(up, g.q.topic, ok, ms, g.q);
+    let hp = g.hp, mh = g.m.hp, shd = g.sh, db = g.db, combo = g.combo, dd = g.dmgDone; const log = [...g.log];
+    if (ok) {
+      combo++; const crit = ms < 5000 && rnd() < 0.25, dmg = Math.round((20 + ri(0, 10) + Math.min(25, (combo - 1) * 5)) * (db ? 2 : 1) * (crit ? 2 : 1)); mh -= dmg; dd += dmg; db = false;
+      log.unshift(`${crit ? "✨ CRITICAL! " : "⚔️ "}You hit for ${dmg}${combo > 2 ? ` (combo ×${combo})` : ""}!`); shakeM(); spawn("-" + dmg, crit ? "#FFD84D" : "#FF6B6B", "m"); if (combo > 2) setTimeout(() => spawn(`🔥 ×${combo}`, "#FFB347", "m"), 250);
+      if (mh <= 0) Animated.sequence([Animated.delay(rm ? 0 : 280), Animated.parallel([T(mDie, 0, 450), T(mLunge, -0.5, 450)])]).start();
+    } else {
+      combo = 0;
+      if (shd) { shd = false; log.unshift("🛡️ Shield blocked the hit!"); spawn("BLOCK", "#7CC7FF", "p"); }
+      else { const dmg = Math.round((12 + g.f * 2) * (g.m.boss ? 1.5 : 1) * D.dm); hp -= dmg; log.unshift(`💥 ${g.m.n} hits you for ${dmg}.`); lunge(); setTimeout(() => spawn("-" + dmg, "#FF4D4D", "p"), rm ? 0 : 380); }
+    }
+    setG({ ...g, pick: j, hp, m: { ...g.m, hp: Math.max(0, mh) }, sh: shd, db, combo, dmgDone: dd, log: log.slice(0, 5) });
+  };
+  const cont = () => {
+    if (g.hp <= 0) return finish(g, "defeated");
+    if (g.m.hp <= 0) {
+      const c = Math.round((10 + g.f * 5) * D.rw), gm = g.f % 5 === 0 ? 3 : rnd() < 0.3 ? 1 : 0, f = g.f + 1, boss = g.f % 5 === 0, item = boss ? pk(ABIL) : null, heal = Math.min(pMax, g.hp + 10 + (boss ? 30 : 0));
+      bump(up, "floor"); gain(up, 10 + g.f * 4, c, gm); if (item) up((x: any) => ({ inv: { ...x.inv, [item.k]: (x.inv[item.k] || 0) + 1 } }));
+      const zc = zoneOf(f).n !== zoneOf(g.f).n; setG({ ...g, f, m: mkMon(f, D), hp: heal, q: nq(f), pick: null, hide: [], fr: false, kills: g.kills + 1, log: [`🏆 Floor cleared! +${c} 🪙${gm ? ` +${gm} 💎` : ""}${item ? `  🧰 Chest: ${item.e} ${item.n}` : ""}`, ...g.log].slice(0, 5), loot: [g.loot[0] + c, g.loot[1] + gm], chest: item });
+      spawnIn(); openDoor(`FLOOR ${f}`, f % 5 === 0 ? "☠️ BOSS FLOOR ☠️" : zc ? "Entering " + zoneOf(f).n : zoneOf(f).n);
+    } else setG({ ...g, q: nq(g.f), pick: null, hide: [], fr: false });
+    setTl(20); t0.current = Date.now();
+  };
+  const use = (k: string) => {
+    if (!g || g.pick !== null || !(s.inv[k] > 0)) return; const n = { ...g };
+    if (k === "fifty") n.hide = sh([0, 1, 2, 3].filter((x) => x !== g.q.a)).slice(0, 2);
+    if (k === "freeze") n.fr = true; if (k === "shield") n.sh = true; if (k === "double") n.db = true;
+    if (k === "heal") { n.hp = Math.min(pMax, g.hp + 40); spawn("+40", "#7CFF9B", "p"); }
+    if (k === "skip") { n.q = nq(g.f); n.hide = []; setTl(20); t0.current = Date.now(); }
+    up((x: any) => ({ inv: { ...x.inv, [k]: x.inv[k] - 1 } })); setG(n);
+  };
+  const lbRows = (rows: any[]) => rows.length ? rows.map((r: any, i: number) => (<View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 5, borderBottomWidth: 1, borderColor: "#3a3f4d" }}><Text style={{ width: 28, color: "#F5E6C4", fontWeight: "800" }}>{medal(i)}</Text><Text style={{ flex: 1, color: "#EEE" }} numberOfLines={1}>{r.name}</Text><Text style={{ color: "#C9B58A", fontSize: 12 }}>F{r.f} · {r.dif}</Text><Text style={{ color: "#FFD84D", fontWeight: "800", width: 56, textAlign: "right" }}>{r.sc}</Text></View>)) : <Text style={{ color: "#9AA3B5" }}>{tab === "global" && !SERVER_URL ? "Connect the server to see the global board." : "No runs yet. Be the first!"}</Text>;
+  const parch = { backgroundColor: "rgba(20,22,30,.82)", borderColor: "#4A4132", borderWidth: 1.5, borderRadius: 16, padding: 14, gap: 10 } as any, gold = "#F5E6C4";
+  if (load) return (<View style={{ flex: 1, backgroundColor: "#0C0E15", alignItems: "center", justifyContent: "center", gap: 10 }}><Text style={{ fontSize: 44 }}>🕯️</Text><Text style={{ color: gold, fontWeight: "800" }}>Descending into the dungeon…</Text></View>);
+  if (!g) return (
+    <View style={{ flex: 1 }}><DungeonBg f={1} W={W} H={H} />
+      <ScrollView contentContainerStyle={dpad}>
+        <Fade><View style={[parch, { alignItems: "center" }]}>
+          <Text style={{ fontSize: 56 }}>{res ? "💀" : "🚪"}</Text>
+          <Text style={{ color: gold, fontSize: 22, fontWeight: "900", letterSpacing: 1 }}>{res ? (res.why === "retreat" ? "You retreated alive" : `Defeated on floor ${res.f}`) : "THE MATH DUNGEON"}</Text>
+          {res ? <><Text style={{ color: "#EEE" }}>Score {res.sc}  ·  Loot +{res.loot[0]} 🪙 +{res.loot[1]} 💎  ·  {res.kills} monsters slain</Text><Text style={{ color: "#FFD84D", fontWeight: "800" }}>{res.rank >= 0 && res.rank < 10 ? `New leaderboard spot: #${res.rank + 1}!` : "Not on the top 10 yet — go deeper!"}</Text></> : <Text style={{ color: "#B9BFCC", textAlign: "center" }}>Answer to strike. Wrong answers or timeouts let monsters hit back. Quick answers can crit, streaks build combos. Every 5th floor is a boss with a treasure chest.</Text>}
+          <Text style={{ color: "#9AA3B5", fontSize: 12 }}>Max HP {pMax} ❤️  ·  Deepest floor {s.dBest}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "center" }}>{DDIF.map((d, i) => <Chip key={i} l={`${d.e} ${d.k}`} on={dif === i} onPress={() => setDif(i)} />)}</View>
+          <Text style={{ color: "#9AA3B5", fontSize: 11, textAlign: "center" }}>{DDIF[dif].k}: monsters ×{DDIF[dif].hp} HP, ×{DDIF[dif].dm} damage, rewards ×{DDIF[dif].rw}</Text>
+          <Btn l={res ? "Descend again" : "Enter the dungeon"} onPress={begin} style={{ minWidth: 220 }} />
+        </View></Fade>
+        <Fade d={80}><View style={parch}><Text style={{ color: gold, fontWeight: "800" }}>🎒 Your belt</Text><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{ABIL.map((a) => <Text key={a.k} style={{ color: "#EEE", fontSize: 13 }}>{a.e} {a.n} ×{s.inv[a.k] || 0}</Text>)}</View><Text style={{ color: "#9AA3B5", fontSize: 11 }}>Buy more in the Shop tab.</Text></View></Fade>
+        <Fade d={140}><View style={parch}><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><Text style={{ color: gold, fontWeight: "800" }}>🏆 Dungeon leaderboard</Text><View style={{ flexDirection: "row", gap: 6 }}><Chip l="This device" on={tab === "local"} onPress={() => setTab("local")} /><Chip l="🌍 Global" on={tab === "global"} onPress={() => setTab("global")} /></View></View>
+          {tab === "global" && SERVER_URL && glob === null ? <ActivityIndicator color={gold} /> : lbRows(tab === "local" ? s.dlb || [] : glob || [])}</View></Fade>
+      </ScrollView>
+    </View>
+  );
+  const frac = g.m.hp / g.m.max, z = zoneOf(g.f);
+  return (
+    <Animated.View style={{ flex: 1, transform: [{ translateX: sShake }] }}>
+      <DungeonBg f={g.f} boss={g.m.boss} W={W} H={H} />
+      <ScrollView contentContainerStyle={[dpad, { gap: 10 }]}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <View><Text style={{ color: gold, fontWeight: "900", fontSize: 16 }}>Floor {g.f}{g.m.boss ? "  ☠️ BOSS" : ""}</Text><Text style={{ color: z.fx, fontSize: 11 }}>{z.n} · {DDIF[g.dif].k}</Text></View>
+          <View style={{ alignItems: "flex-end" }}><Text style={{ color: "#FFD84D", fontWeight: "800", fontSize: 12 }}>+{g.loot[0]} 🪙  +{g.loot[1]} 💎</Text>{g.combo > 1 && <Text style={{ color: "#FFB347", fontWeight: "900", fontSize: 12 }}>🔥 Combo ×{g.combo}</Text>}</View>
+        </View>
+        <View style={{ height: 190, alignItems: "center", justifyContent: "center" }}>
+          <Animated.View style={{ alignItems: "center", opacity: mDie.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }), transform: [{ translateX: mShake }, { translateY: Animated.add(mLunge.interpolate({ inputRange: [-0.5, 0, 1], outputRange: [40, 0, 60] }), idle.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -7, 0] })) }, { scale: Animated.multiply(mLunge.interpolate({ inputRange: [-0.5, 0, 1], outputRange: [0.8, 1, 1.3] }), mDie.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] })) }, { rotate: mDie.interpolate({ inputRange: [0, 1], outputRange: ["40deg", "0deg"] }) }] }}>
+            <View style={{ position: "absolute", bottom: -6, width: 120, height: 18, borderRadius: 60, backgroundColor: "rgba(0,0,0,.45)" }} />
+            <Text style={{ fontSize: g.m.boss ? 124 : 96 }}>{g.m.ic}</Text>
+            <Animated.View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "#FF2B2B", borderRadius: 60, opacity: flash }} />
+          </Animated.View>
+          {fl.map((x) => <FloatNum key={x.id} {...x} />)}
+        </View>
+        <View style={{ gap: 4 }}><View style={{ flexDirection: "row", justifyContent: "space-between" }}><Text style={{ color: "#fff", fontWeight: "800" }}>{g.m.n}</Text><Text style={{ color: "#FF9B9B", fontWeight: "700", fontSize: 12 }}>{g.m.hp}/{g.m.max}</Text></View><Bar c="bad" v={frac} h={14} /></View>
+        <View style={[parch, { flexDirection: "row", alignItems: "center", gap: 10, padding: 10 }]}><Avatar av={s.av} size={40} /><View style={{ flex: 1, gap: 4 }}><Text style={{ color: "#fff", fontWeight: "800", fontSize: 12 }}>❤️ {Math.max(0, g.hp)}/{pMax}  {g.sh ? " 🛡️" : ""}{g.db ? " 💥" : ""}{g.fr ? " ❄️" : ""}</Text><Bar c="ok" v={g.hp / pMax} h={10} /></View><Btn sm c="gold" l="🏃 Retreat" onPress={() => finish(g, "retreat")} /></View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{ABIL.map((a) => (<View key={a.k}><Btn sm c={s.inv[a.k] > 0 ? "vio" : "pri"} dis={!(s.inv[a.k] > 0) || g.pick !== null} l={`${a.e} ${s.inv[a.k] || 0}`} onPress={() => use(a.k)} /></View>))}</View>
+        {g.pick === null && !g.fr && <View style={{ height: 14, justifyContent: "center" }}><View style={{ height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,.14)", overflow: "hidden" }}><View style={{ height: 8, width: `${(tl / 20) * 100}%` as any, backgroundColor: tl < 5 ? "#FF4D4D" : "#FFB347" }} /></View><Text style={{ position: "absolute", left: `${Math.max(0, (tl / 20) * 100 - 3)}%` as any, fontSize: 14, top: -4 }}>🔥</Text></View>}
+        <Card><QCard q={g.q} /><Opts q={g.q} pick={g.pick} hide={g.hide} onPick={hit} /></Card>
+        {g.pick !== null && <><Why q={g.q} ok={g.pick === g.q.a} go={go} /><Btn c="ok" l={g.hp <= 0 ? "Continue…" : g.m.hp <= 0 ? (g.m.boss ? "☠️ Boss slain! Descend" : "Monster defeated! Descend") : "Next attack"} onPress={cont} /></>}
+        <View style={{ gap: 2 }}>{g.log.map((l: string, k: number) => <Text key={k} style={{ color: "#D8DCE6", fontSize: 12, opacity: 1 - k * 0.18 }}>{l}</Text>)}</View>
+      </ScrollView>
+      <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "#FF0000", opacity: hurt }} />
+      {door && <DoorOverlay v={doorV} title={door.title} sub={door.sub} W={W} />}
+    </Animated.View>
+  );
+}
+
+/* ============================== WORKSHEETS + EXTRAS ============================== */
+const WDIF: [string, number][] = [["🟢 Easy", 0], ["🟡 Medium", 1], ["🟠 Hard", 2], ["🔴 Expert", 3], ["🌈 Mixed", -1]];
+const inpS = (P: any): any => ({ borderWidth: 1.5, borderColor: P.line, borderRadius: 12, padding: 10, color: P.ink, backgroundColor: P.card });
+function Sheet() {
+  const { s, up, P } = useC(); const [rl, setRl] = useState(0), [df, setDf] = useState(1), [cnt, setCnt] = useState(10), [tp, setTp] = useState(-1), [items, setItems] = useState<Q[]>([]), [key, setKey] = useState(false), [ttl, setTtl] = useState(""), [run, setRun] = useState<any>(null);
+  const grp = STG.map((x, i) => ({ x, i })).filter(({ x }) => x[0] === rl);
+  const make = () => {
+    const pool = tp >= 0 ? [STG[tp]] : grp.map((g) => g.x), seen = new Set<string>(), out: Q[] = [];
+    for (let n = 0; out.length < cnt && n < cnt * 12; n++) { const d = df < 0 ? Math.min(3, Math.floor((out.length / cnt) * 4)) : df, q = localQ(pool[n % pool.length][2], d); if (!seen.has(q.q)) { seen.add(q.q); out.push(q); } }
+    setItems(out); setKey(false); setRun(null);
+  };
+  const L = (q: Q) => q.opts.map((o, j) => `${String.fromCharCode(65 + j)}) ${o}`).join("   ");
+  const head = `${ttl || "MathQuest worksheet"} — ${REALMS[rl].n} (${df < 0 ? "Mixed" : WDIF[df][0].slice(3)})`;
+  const print = () => { if (Platform.OS !== "web") return; const w = (window as any).open("", "_blank"); if (!w) return; w.document.write(`<html><body style="font-family:sans-serif;padding:28px"><h2>${head}</h2><p>Name: ______________________ &nbsp; Date: ____________ &nbsp; Score: ____ / ${items.length}</p><ol>${items.map((q) => `<li style="margin:16px 0">${q.q}<br>${q.opts.map((o, j) => `${String.fromCharCode(65 + j)}) ${o}`).join("&nbsp;&nbsp;&nbsp;&nbsp;")}</li>`).join("")}</ol><div style="page-break-before:always"></div><h3>Answer key</h3><p>${items.map((q, i) => `${i + 1}. ${String.fromCharCode(65 + q.a)}`).join(" &nbsp; ")}</p></body></html>`); w.document.close(); w.print(); };
+  const copy = () => { try { (navigator as any).clipboard.writeText(head + "\n\n" + items.map((q, i) => `${i + 1}. ${q.q}\n   ${L(q)}`).join("\n\n") + "\n\nAnswers: " + items.map((q, i) => `${i + 1}${String.fromCharCode(65 + q.a)}`).join(" ")); } catch {} };
+  const pickT = (j: number) => { if (run.pick !== null) return; setRun({ ...run, pick: j, ok: run.ok + (j === items[run.i].a ? 1 : 0) }); rec(up, items[run.i].topic, j === items[run.i].a, 10000, items[run.i]); };
+  const nextT = () => { if (run.i + 1 < items.length) setRun({ ...run, i: run.i + 1, pick: null }); else { const x = run.ok * 4 + (df < 0 ? 2 : df) * run.ok; gain(up, x, Math.round(x / 3)); setRun({ ...run, done: true, xp: x }); } };
+  if (run) return (<ScrollView contentContainerStyle={dpad}>{run.done ? <Card style={{ alignItems: "center" }}><Tx style={{ fontSize: 40 }}>{run.ok === items.length ? "🏆" : "📝"}</Tx><Tx style={{ fontSize: 22, fontWeight: "800" }}>{run.ok} / {items.length} correct</Tx><Tx>+{run.xp} XP  +{Math.round(run.xp / 3)} 🪙</Tx><Btn l="Back to worksheet" onPress={() => setRun(null)} /></Card> : <><Tx style={{ fontWeight: "800" }}>Question {run.i + 1} of {items.length}  ·  ✅ {run.ok}</Tx><Bar v={run.i / items.length} /><QCard q={items[run.i]} /><Opts q={items[run.i]} pick={run.pick} onPick={pickT} />{run.pick !== null && <><Tx style={{ color: run.pick === items[run.i].a ? P.ok : P.bad, fontWeight: "800" }}>{run.pick === items[run.i].a ? "Correct!" : "Answer: " + items[run.i].opts[items[run.i].a]}</Tx><Btn l={run.i + 1 < items.length ? "Next" : "Finish"} onPress={nextT} /></>}</>}</ScrollView>);
+  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>🖨️ Worksheet maker</Tx>
+    <Tx style={{ fontSize: 12, color: P.mute }}>Realm</Tx><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{REALMS.map((r, i) => <Chip key={i} l={r.e + " " + r.n.split(" ")[0]} on={rl === i} onPress={() => { setRl(i); setTp(-1); }} />)}</View>
+    <Tx style={{ fontSize: 12, color: P.mute }}>Topic</Tx><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}><Chip l="All topics" on={tp < 0} onPress={() => setTp(-1)} />{grp.map(({ x, i }) => <Chip key={i} l={x[1]} on={tp === i} onPress={() => setTp(i)} />)}</View>
+    <Tx style={{ fontSize: 12, color: P.mute }}>Difficulty</Tx><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{WDIF.map(([l, d]) => <Chip key={l} l={l} on={df === d} onPress={() => setDf(d)} />)}</View>
+    <Tx style={{ fontSize: 12, color: P.mute }}>Questions  (~{cnt} min)</Tx><View style={{ flexDirection: "row", gap: 6 }}>{[5, 10, 15, 20, 30].map((n) => <Chip key={n} l={String(n)} on={cnt === n} onPress={() => setCnt(n)} />)}</View>
+    <TextInput value={ttl} onChangeText={setTtl} placeholder="Worksheet title (optional)" placeholderTextColor={P.mute} style={inpS(P)} />
+    <Btn l="Generate worksheet" onPress={make} />
+    {items.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}><Btn sm c="ok" l="▶ Take it now" onPress={() => setRun({ i: 0, ok: 0, pick: null })} /><Btn sm c="gold" l={key ? "Hide answers" : "Answer key"} onPress={() => setKey(!key)} />{Platform.OS === "web" && <><Btn sm c="vio" l="🖨️ Print / PDF" onPress={print} /><Btn sm c="gold" l="📋 Copy text" onPress={copy} /></>}</View>}</Card>
+    {items.map((q, i) => <Card key={i}><Tx style={{ fontWeight: "700" }}>{i + 1}. {q.q}</Tx><Tx style={{ fontSize: 12, color: P.mute }}>{L(q)}</Tx>{key && <Tx style={{ color: P.ok, fontWeight: "800" }}>Answer: {String.fromCharCode(65 + q.a)}) {q.opts[q.a]}</Tx>}</Card>)}</ScrollView>);
+}
+const KEYS = [["7", "8", "9", "÷", "("], ["4", "5", "6", "×", ")"], ["1", "2", "3", "−", "^"], ["0", ".", "π", "+", "√("], ["sin(", "cos(", "tan(", "log(", "ln("], ["AC", "⌫", "ans", "x²", "="]];
+function Calc() {
+  const { P } = useC(); const [ex, setEx] = useState(""), [out, setOut] = useState(""), [hist, setHist] = useState<string[]>([]), [deg, setDeg] = useState(true), [ans, setAns] = useState(0);
+  const run = () => {
+    try { const f = (k: string) => (x: number) => (math as any)[k](deg ? (x * Math.PI) / 180 : x);
+      const e2 = ex.replace(/÷/g, "/").replace(/×/g, "*").replace(/−/g, "-").replace(/π/g, "pi").replace(/√\(/g, "sqrt(").replace(/\bln\(/g, "@@(").replace(/\blog\(/g, "log10(").replace(/@@\(/g, "log(");
+      const r = math.evaluate(e2, { sin: f("sin"), cos: f("cos"), tan: f("tan"), ans }); const v = typeof r === "number" ? fm(r) : String(r); setOut(v); setAns(typeof r === "number" ? r : 0); setHist([`${ex} = ${v}`, ...hist].slice(0, 8)); } catch { setOut("Error"); }
+  };
+  const press = (k: string) => { if (k === "AC") { setEx(""); setOut(""); } else if (k === "⌫") setEx(ex.slice(0, -1)); else if (k === "=") run(); else if (k === "x²") setEx(ex + "^2"); else setEx(ex + k); };
+  return (<ScrollView contentContainerStyle={dpad}><Card><View style={{ flexDirection: "row", justifyContent: "space-between" }}><Tx style={{ fontSize: 17, fontWeight: "800" }}>🧮 Calculator</Tx><Chip l={deg ? "DEG" : "RAD"} on onPress={() => setDeg(!deg)} /></View>
+    <View style={{ backgroundColor: P.alt, borderRadius: 14, padding: 12, minHeight: 74, justifyContent: "flex-end" }}><Tx style={{ fontFamily: MONO, color: P.mute, textAlign: "right" }}>{ex || "0"}</Tx><Tx style={{ fontSize: 28, fontWeight: "800", textAlign: "right" }}>{out}</Tx></View>
+    {KEYS.map((r, i) => <View key={i} style={{ flexDirection: "row", gap: 6 }}>{r.map((k) => <View key={k} style={{ flex: 1 }}><Btn sm c={k === "=" ? "ok" : /[0-9.]/.test(k) ? "pri" : k === "AC" || k === "⌫" ? "bad" : "vio"} l={k} onPress={() => press(k)} /></View>)}</View>)}</Card>
+    {hist.length > 0 && <Card>{hist.map((h, i) => <Tx key={i} style={{ fontFamily: MONO, fontSize: 12, opacity: 1 - i * 0.1 }}>{h}</Tx>)}</Card>}</ScrollView>);
+}
+const UN: any = {
+  Length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, yd: 0.9144, ft: 0.3048, in: 0.0254 }, Mass: { kg: 1, g: 0.001, mg: 1e-6, t: 1000, lb: 0.45359237, oz: 0.0283495 },
+  Area: { "m²": 1, "km²": 1e6, "cm²": 1e-4, ha: 1e4, acre: 4046.856, "ft²": 0.092903 }, Volume: { L: 1, mL: 0.001, "m³": 1000, gal: 3.785412, cup: 0.236588, "ft³": 28.3168 },
+  Time: { s: 1, min: 60, h: 3600, day: 86400, week: 604800, year: 31557600 }, Speed: { "m/s": 1, "km/h": 0.277778, mph: 0.44704, kn: 0.514444 }, Temp: { "°C": 1, "°F": 1, K: 1 },
+};
+function Units() {
+  const { P } = useC(); const [cat, setCat] = useState("Length"), [v, setV] = useState("1"), [a, setA] = useState("m"), [b, setB] = useState("ft");
+  const pick = (c: string) => { setCat(c); const k = Object.keys(UN[c]); setA(k[0]); setB(k[1]); };
+  const x = parseFloat(v), conv = () => { if (!isFinite(x)) return "—"; if (cat === "Temp") { const c = a === "°C" ? x : a === "°F" ? ((x - 32) * 5) / 9 : x - 273.15; return fm(b === "°C" ? c : b === "°F" ? (c * 9) / 5 + 32 : c + 273.15); } return fm((x * UN[cat][a]) / UN[cat][b]); };
+  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>📏 Unit converter</Tx><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{Object.keys(UN).map((c) => <Chip key={c} l={c} on={cat === c} onPress={() => pick(c)} />)}</View>
+    <TextInput value={v} onChangeText={setV} keyboardType="numeric" style={inpS(P)} /><Tx style={{ fontSize: 12, color: P.mute }}>From</Tx><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{Object.keys(UN[cat]).map((u) => <Chip key={u} l={u} on={a === u} onPress={() => setA(u)} />)}</View>
+    <Tx style={{ fontSize: 12, color: P.mute }}>To</Tx><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{Object.keys(UN[cat]).map((u) => <Chip key={u} l={u} on={b === u} onPress={() => setB(u)} />)}</View>
+    <Tx style={{ fontSize: 24, fontWeight: "800" }}>{v} {a} = {conv()} {b}</Tx></Card></ScrollView>);
+}
+const GC = ["#E53935", "#1E88E5", "#43A047"];
+function Graph() {
+  const { P } = useC(); const { width } = useWindowDimensions(); const w = Math.min(width - 28, 520), h = 300;
+  const [fs, setFs] = useState(["x^2", "sin(x)", ""]), [vw, setVw] = useState({ cx: 0, cy: 0, sc: 40 }), [tr, setTr] = useState<any>(null), ref = useRef<any>(null);
+  const fn = (e: string) => { try { return e.trim() ? math.compile(e) : null; } catch { return null; } };
+  useEffect(() => {
+    const c = ref.current; if (!c || Platform.OS !== "web") return; const g = c.getContext("2d"), { cx, cy, sc } = vw; g.clearRect(0, 0, w, h); g.fillStyle = P.card; g.fillRect(0, 0, w, h);
+    const X = (x: number) => w / 2 + (x - cx) * sc, Y = (y: number) => h / 2 - (y - cy) * sc, step = sc > 80 ? 0.5 : sc > 30 ? 1 : sc > 12 ? 2 : 5;
+    g.font = "10px sans-serif"; g.lineWidth = 1;
+    for (let x = Math.ceil((cx - w / 2 / sc) / step) * step; x <= cx + w / 2 / sc; x += step) { g.strokeStyle = x === 0 ? "#555" : P.line; g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), h); g.stroke(); if (x) { g.fillStyle = P.mute; g.fillText(String(+x.toFixed(2)), X(x) + 2, Math.min(h - 3, Math.max(10, Y(0) + 11))); } }
+    for (let y = Math.ceil((cy - h / 2 / sc) / step) * step; y <= cy + h / 2 / sc; y += step) { g.strokeStyle = y === 0 ? "#555" : P.line; g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(w, Y(y)); g.stroke(); if (y) { g.fillStyle = P.mute; g.fillText(String(+y.toFixed(2)), Math.min(w - 24, Math.max(2, X(0) + 3)), Y(y) - 2); } }
+    fs.forEach((e, k) => { const f = fn(e); if (!f) return; g.strokeStyle = GC[k]; g.lineWidth = 2.2; g.beginPath(); let pen = false, py = 0; for (let px = 0; px <= w; px += 1) { const x = cx + (px - w / 2) / sc; let y: any; try { y = f.evaluate({ x }); } catch { y = NaN; } if (typeof y !== "number" || !isFinite(y) || Math.abs(Y(y)) > 4000 || (pen && Math.abs(Y(y) - py) > h * 1.5)) { pen = false; continue; } if (!pen) { g.moveTo(px, Y(y)); pen = true; } else g.lineTo(px, Y(y)); py = Y(y); } g.stroke(); });
+    if (tr) { g.fillStyle = "#000"; g.beginPath(); g.arc(X(tr.x), Y(tr.y), 4, 0, 7); g.fill(); }
+  }, [fs, vw, P, tr]);
+  const click = (e: any) => { const r = e.target.getBoundingClientRect(), x = vw.cx + ((e.clientX - r.left) * (w / r.width) - w / 2) / vw.sc, f = fn(fs[0]); try { if (f) setTr({ x, y: f.evaluate({ x }) }); } catch {} };
+  const mv = (dx: number, dy: number) => setVw({ ...vw, cx: vw.cx + (dx * 60) / vw.sc, cy: vw.cy + (dy * 60) / vw.sc }), zm = (k: number) => setVw({ ...vw, sc: clamp(vw.sc * k, 4, 400) });
+  const rows = Array.from({ length: 9 }, (_, i) => i - 4);
+  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>📈 Graphing calculator</Tx>
+    {fs.map((e, k) => <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: GC[k] }} /><Tx>y =</Tx><TextInput value={e} onChangeText={(t) => setFs(fs.map((z, j) => (j === k ? t : z)))} autoCapitalize="none" placeholder={k ? "(optional)" : "x^2"} placeholderTextColor={P.mute} style={[inpS(P), { flex: 1, padding: 8 }]} /></View>)}
+    {Platform.OS === "web" ? React.createElement("canvas", { ref, width: w, height: h, onClick: click, style: { width: w, height: h, borderRadius: 12, border: "1px solid " + P.line, cursor: "crosshair" } }) : <View>{rows.map((x) => <Tx key={x} style={{ fontFamily: MONO, fontSize: 12 }}>x={x}:  {fs.map((e) => { const f = fn(e); try { return f ? fm(f.evaluate({ x })) : "–"; } catch { return "–"; } }).join("   ")}</Tx>)}</View>}
+    {tr && <Tx style={{ fontFamily: MONO }}>Trace on y₁: x = {fm(tr.x)}, y = {typeof tr.y === "number" ? fm(tr.y) : "?"}</Tx>}
+    {Platform.OS === "web" && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}><Btn sm c="gold" l="＋" onPress={() => zm(1.4)} /><Btn sm c="gold" l="－" onPress={() => zm(1 / 1.4)} /><Btn sm c="vio" l="◀" onPress={() => mv(-1, 0)} /><Btn sm c="vio" l="▲" onPress={() => mv(0, 1)} /><Btn sm c="vio" l="▼" onPress={() => mv(0, -1)} /><Btn sm c="vio" l="▶" onPress={() => mv(1, 0)} /><Btn sm c="bad" l="Reset" onPress={() => { setVw({ cx: 0, cy: 0, sc: 40 }); setTr(null); }} /></View>}
+    <Tx style={{ fontSize: 11, color: P.mute }}>Try: x^2, sin(x), abs(x), sqrt(x), 1/x, x^3-3x, e^x, log(x). Tap the graph to trace y₁.</Tx></Card></ScrollView>);
+}
+function solve24(n: number[]): string | null {
+  const go = (a: [number, string][]): string | null => { if (a.length === 1) return Math.abs(a[0][0] - 24) < 1e-6 ? a[0][1] : null;
+    for (let i = 0; i < a.length; i++) for (let j = 0; j < a.length; j++) { if (i === j) continue; const r = a.filter((_, k) => k !== i && k !== j), [x, xs] = a[i], [y, ys] = a[j];
+      const c: [number, string][] = [[x + y, `(${xs}+${ys})`], [x * y, `(${xs}*${ys})`], [x - y, `(${xs}-${ys})`]]; if (y) c.push([x / y, `(${xs}/${ys})`]);
+      for (const z of c) { const o = go([...r, z]); if (o) return o; } } return null; };
+  return go(n.map((x) => [x, String(x)]));
+}
+function Game24() {
+  const { s, up, P } = useC(); const mk = () => { for (;;) { const n = Array.from({ length: 4 }, () => ri(1, 9)); if (solve24(n)) return n; } };
+  const [n, setN] = useState<number[]>(mk), [ex, setEx] = useState(""), [msg, setMsg] = useState(""), [hint, setHint] = useState(""), [sc, setSc] = useState(0);
+  const check = () => { const used = (ex.match(/\d+(\.\d+)?/g) || []).map(Number).sort().join(), need = [...n].sort().join(); if (used !== need) return setMsg("Use each of the four numbers exactly once."); try { const v = math.evaluate(ex.replace(/×/g, "*").replace(/÷/g, "/")); if (Math.abs(v - 24) < 1e-6) { setMsg("🎉 24! +15 XP +8 🪙"); gain(up, 15, 8); setSc(sc + 1); setTimeout(() => { setN(mk()); setEx(""); setMsg(""); setHint(""); }, 900); } else setMsg(`That equals ${fm(v)}, not 24.`); } catch { setMsg("That isn't a valid expression."); } };
+  return (<ScrollView contentContainerStyle={dpad}><Card style={{ alignItems: "center" }}><Tx style={{ fontSize: 17, fontWeight: "800" }}>🃏 The 24 Game</Tx><Tx style={{ color: P.mute, textAlign: "center" }}>Use + − × ÷ and brackets with all four numbers, each exactly once, to make 24. Solved: {sc}</Tx>
+    <View style={{ flexDirection: "row", gap: 10 }}>{n.map((x, i) => <View key={i} style={{ width: 58, height: 72, borderRadius: 12, backgroundColor: P.pri, alignItems: "center", justifyContent: "center", borderBottomWidth: 5, borderBottomColor: P.priD }}><Text style={{ color: "#fff", fontSize: 30, fontWeight: "900" }}>{x}</Text></View>)}</View>
+    <TextInput value={ex} onChangeText={setEx} placeholder="e.g. (8-2)*(1+3)" placeholderTextColor={P.mute} autoCapitalize="none" style={[inpS(P), { alignSelf: "stretch", textAlign: "center", fontFamily: MONO }]} /><Btn l="Check" onPress={check} />{!!msg && <Tx style={{ fontWeight: "800" }}>{msg}</Tx>}{!!hint && <Tx style={{ fontFamily: MONO }}>Hint: {hint}</Tx>}
+    <View style={{ flexDirection: "row", gap: 8 }}><Btn sm c="gold" l="💡 Show a solution" onPress={() => setHint(solve24(n) || "")} /><Btn sm c="vio" l="⏭ New numbers" onPress={() => { setN(mk()); setEx(""); setMsg(""); setHint(""); }} /></View></Card></ScrollView>);
+}
+function Match() {
+  const { s, up, P } = useC(); const [lv, setLv] = useState(0), [cards, setCards] = useState<any[]>([]), [sel, setSel] = useState<number[]>([]), [mv, setMv] = useState(0), [done, setDone] = useState(false), lock = useRef(false);
+  const deal = (l: number) => { const seen = new Set<string>(), pr: any[] = []; while (pr.length < 8) { const a = ri(2, l ? 12 : 9), b = ri(2, l ? 12 : 9), k = l === 2 ? ri(0, 2) : l ? 1 : ri(0, 1), t = k === 0 ? `${a}+${b}` : k === 1 ? `${a}×${b}` : `${a * b}÷${b}`, v = k === 0 ? a + b : k === 1 ? a * b : a; if (!seen.has(t) && ![...seen].some((x) => x.endsWith("=" + v))) { seen.add(t); seen.add("=" + v); pr.push([t, String(v)]); } }
+    setCards(pr.flatMap((p, i) => [{ id: i * 2, p: i, t: p[0], f: false, d: false }, { id: i * 2 + 1, p: i, t: p[1], f: false, d: false }]).sort(() => Math.random() - 0.5)); setSel([]); setMv(0); setDone(false); lock.current = false; };
+  useEffect(() => deal(lv), [lv]);
+  const tap = (i: number) => {
+    if (lock.current || cards[i].f || cards[i].d) return; const c = cards.map((x, k) => (k === i ? { ...x, f: true } : x)), s2 = [...sel, i]; setCards(c);
+    if (s2.length < 2) return setSel(s2); setSel([]); setMv(mv + 1); lock.current = true;
+    if (c[s2[0]].p === c[s2[1]].p) { const n = c.map((x, k) => (s2.includes(k) ? { ...x, d: true } : x)); setTimeout(() => { setCards(n); lock.current = false; if (n.every((x) => x.d)) { setDone(true); const r = Math.max(5, 34 - mv * 2) + lv * 6; gain(up, r, r); } }, 350); }
+    else setTimeout(() => { setCards(c.map((x, k) => (s2.includes(k) ? { ...x, f: false } : x))); lock.current = false; }, 800);
+  };
+  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>🧠 Memory match</Tx><Tx style={{ color: P.mute }}>Match each calculation with its answer in as few moves as you can. Moves: {mv}</Tx><View style={{ flexDirection: "row", gap: 6 }}>{["Easy", "Medium", "Hard"].map((l, i) => <Chip key={l} l={l} on={lv === i} onPress={() => setLv(i)} />)}</View>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>{cards.map((c, i) => <Pressable key={c.id} onPress={() => tap(i)} style={{ width: "22%", minWidth: 62, aspectRatio: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.d ? P.ok + "33" : c.f ? P.card : P.pri, borderWidth: 2, borderColor: c.d ? P.ok : c.f ? P.pri : P.priD }}><Text style={{ fontSize: c.f || c.d ? 16 : 24, fontWeight: "800", color: c.f || c.d ? P.ink : "#fff" }}>{c.f || c.d ? c.t : "?"}</Text></Pressable>)}</View>
+    {done && <Tx style={{ fontSize: 18, fontWeight: "800", color: P.ok }}>🎉 Cleared in {mv} moves!</Tx>}<Btn l="New game" onPress={() => deal(lv)} /></Card></ScrollView>);
+}
+function Focus() {
+  const { s, up, P } = useC(); const [mins, setMins] = useState(25), [end, setEnd] = useState<number | null>(null), [left, setLeft] = useState(25 * 60), [fin, setFin] = useState(false);
+  useEffect(() => { if (!end) return; const id = setInterval(() => { const l = Math.max(0, Math.round((end - Date.now()) / 1000)); setLeft(l); if (l <= 0) { setEnd(null); setFin(true); gain(up, mins * 2, mins); up({ fc: (s.fc || 0) + mins }); } }, 500); return () => clearInterval(id); }, [end]);
+  const mm = String(Math.floor(left / 60)).padStart(2, "0"), ss = String(left % 60).padStart(2, "0");
+  return (<ScrollView contentContainerStyle={dpad}><Card style={{ alignItems: "center" }}><Tx style={{ fontSize: 17, fontWeight: "800" }}>⏳ Focus timer</Tx><Tx style={{ color: P.mute, textAlign: "center" }}>Study without distractions. Finish a session to earn XP and coins.</Tx>
+    <Tx style={{ fontSize: 56, fontWeight: "900", fontFamily: MONO }}>{mm}:{ss}</Tx><Bar v={1 - left / (mins * 60)} c="ok" h={10} />
+    {!end && <View style={{ flexDirection: "row", gap: 6 }}>{[10, 15, 25, 45].map((m) => <Chip key={m} l={m + " min"} on={mins === m} onPress={() => { setMins(m); setLeft(m * 60); setFin(false); }} />)}</View>}
+    {end ? <Btn c="bad" l="Give up" onPress={() => { setEnd(null); setLeft(mins * 60); }} /> : <Btn l={fin ? "Another session" : "Start"} onPress={() => { setFin(false); setLeft(mins * 60); setEnd(Date.now() + mins * 60000); }} />}
+    {fin && <Tx style={{ fontWeight: "800", color: P.ok }}>🎉 Session complete! +{mins * 2} XP +{mins} 🪙</Tx>}<Tx style={{ fontSize: 12, color: P.mute }}>Total focused: {s.fc || 0} minutes</Tx></Card></ScrollView>);
+}
+function Stats({ go }: any) {
+  const { s, P } = useC(); const ent = Object.entries(s.stats).map(([k, v]: any) => ({ k, ...v, acc: v.t ? v.c / v.t : 0 })).sort((a, b) => a.acc - b.acc), tot = ent.reduce((a, e) => a + e.t, 0), ok = ent.reduce((a, e) => a + e.c, 0), weak = ent.filter((e) => e.t >= 3).slice(0, 3), nm = (k: string) => (STG.find((x) => x[2] === k) || [0, k])[1];
+  const row = (l: string, v: any) => <View key={l} style={{ flexDirection: "row", justifyContent: "space-between" }}><Tx style={{ color: P.mute }}>{l}</Tx><Tx style={{ fontWeight: "800" }}>{v}</Tx></View>;
+  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>📊 Your stats</Tx>{row("Level", lvlOf(s.xp))}{row("Total XP", s.xp)}{row("Questions answered", tot)}{row("Accuracy", tot ? Math.round((ok / tot) * 100) + "%" : "–")}{row("Streak", s.streak + " days")}{row("Roadmap stage", Math.min(s.stage + 1, STG.length) + " / " + STG.length)}{row("Duel wins", s.wins)}{row("Deepest dungeon floor", s.dBest)}{row("Speed round best", s.spd || 0)}{row("Focused minutes", s.fc || 0)}{row("City buildings", Object.keys(s.city.tiles).length)}</Card>
+    {weak.length > 0 && <Card><Tx style={{ fontWeight: "800" }}>🎯 Needs work</Tx>{weak.map((e) => <View key={e.k} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Tx style={{ flex: 1 }}>{nm(e.k)} · {Math.round(e.acc * 100)}%</Tx><Btn sm c="vio" l="Ask Pi" onPress={() => go("pi", `Teach me ${nm(e.k)} step by step and give me 3 practice questions. I keep getting these wrong.`)} /></View>)}</Card>}
+    <Card><Tx style={{ fontWeight: "800" }}>Accuracy by topic</Tx>{ent.length ? ent.map((e) => <View key={e.k} style={{ gap: 3 }}><View style={{ flexDirection: "row", justifyContent: "space-between" }}><Tx style={{ fontSize: 12 }}>{nm(e.k)}</Tx><Tx style={{ fontSize: 12, color: P.mute }}>{e.c}/{e.t} · {Math.round((e.ms || 0) / 100) / 10}s avg</Tx></View><Bar c={e.acc > 0.75 ? "ok" : e.acc > 0.5 ? "gold" : "bad"} v={e.acc} h={7} /></View>) : <Tx style={{ color: P.mute }}>Answer some questions to see your stats.</Tx>}</Card></ScrollView>);
+}
+const THEMES: any[] = [
+  { n: "Classic", p: {} }, { n: "Ocean", p: { bg: "#F0F8FF", pri: "#0288D1", priD: "#01579B", fox: "#00838F", alt: "#E1F0F7", line: "#CFE3EE" } }, { n: "Forest", p: { bg: "#F4FAF0", pri: "#2E7D32", priD: "#1B5E20", fox: "#6D4C41", alt: "#E6F0DF", line: "#D3E3C8" } },
+  { n: "Sunset", p: { bg: "#FFF5EE", pri: "#E65100", priD: "#BF360C", fox: "#C2185B", alt: "#FBE9DF", line: "#EFD5C6" } }, { n: "Lavender", p: { bg: "#F7F3FF", pri: "#6D28D9", priD: "#4C1D95", fox: "#DB2777", alt: "#EDE7FA", line: "#DDD3F3" } },
+  { n: "Mono", p: { bg: "#F5F5F5", pri: "#37474F", priD: "#1C313A", fox: "#455A64", alt: "#E8E8E8", line: "#D6D6D6" } },
+  { n: "Night 🌙", p: { bg: "#10151C", card: "#19212B", alt: "#232D39", ink: "#E8EDF2", mute: "#9AA7B4", line: "#2B3643", pri: "#4A9BE8", priD: "#2C6FB0", fox: "#FF8A4C", ok: "#4CAF6A", okD: "#2E7D4A", bad: "#E5534B", badD: "#A32F29", vio: "#8B5CF6", vioD: "#5B33B8" } },
+];
+function Themes() {
+  const { s, up, P } = useC();
+  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>🎨 Themes</Tx><Tx style={{ color: P.mute }}>Pick a look for the whole app. Saved on this device.</Tx>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{THEMES.map((t, i) => { const c = { ...LIGHT, ...t.p }; return (<Pressable key={i} onPress={() => up({ theme: i })} style={{ width: "30%", flexGrow: 1, borderRadius: 14, borderWidth: 2.5, borderColor: (s.theme || 0) === i ? P.pri : P.line, backgroundColor: c.bg, padding: 10, gap: 6 }}><View style={{ flexDirection: "row", gap: 4 }}>{[c.pri, c.fox, c.ok, c.card].map((x: string, k: number) => <View key={k} style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: x, borderWidth: 1, borderColor: c.line }} />)}</View><Text style={{ color: c.ink, fontWeight: "800", fontSize: 12 }}>{t.n}</Text></Pressable>); })}</View></Card></ScrollView>);
+}
+const LOGIN: number[][] = [[20, 10, 0], [25, 15, 0], [30, 20, 1], [35, 25, 0], [40, 30, 1], [50, 40, 0], [80, 60, 3]];
+function LoginCal() {
+  const { s, up, P } = useC(); const lg = s.lg || { d: "", n: 0 }, got = lg.d === today(), nxt = got ? lg.n : (lg.d && dayGap(lg.d, today()) === 1 ? lg.n : 0) % 7;
+  const claim = () => { const r = LOGIN[nxt]; gain(up, r[0], r[1], r[2]); up({ lg: { d: today(), n: nxt + 1 } }); };
+  return (<Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>🎁 Daily login bonus</Tx><View style={{ flexDirection: "row", gap: 5 }}>{LOGIN.map((r, i) => { const dn = got ? i < lg.n % 7 || (lg.n % 7 === 0 && lg.n > 0) : i < nxt; return (<View key={i} style={{ flex: 1, alignItems: "center", paddingVertical: 7, borderRadius: 10, backgroundColor: dn ? P.ok + "33" : i === nxt && !got ? P.gold + "33" : P.alt, borderWidth: 1.5, borderColor: i === nxt && !got ? P.gold : P.line }}><Tx style={{ fontSize: 10, color: P.mute }}>Day {i + 1}</Tx><Tx style={{ fontSize: 18 }}>{dn ? "✅" : i === 6 ? "🎁" : "🪙"}</Tx><Tx style={{ fontSize: 10, fontWeight: "800" }}>{r[1]}</Tx></View>); })}</View>
+    <Btn c="gold" dis={got} l={got ? "Claimed today ✓" : `Claim day ${nxt + 1}: +${LOGIN[nxt][0]} XP +${LOGIN[nxt][1]} 🪙${LOGIN[nxt][2] ? " +" + LOGIN[nxt][2] + " 💎" : ""}`} onPress={claim} /></Card>);
+}
+export { Calc, Graph, Units, Game24, Match, Focus, Stats, Themes, Scenery, Dungeon, More, Daily, Badges, Vault, Mistakes, Speed, Sheet, Quests, Practice, Duels, City, PiChat, Profile, Stage, GEN, STG, localQ, cleanQ, cityMeters, mkContract, drawCity, Ctx, DEF, LIGHT, THEMES, solve24 };

@@ -7,17 +7,27 @@ const FILE = path.join(DIR, "players.json");
 let DB = {}; try { DB = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch {}
 let dirty = false; setInterval(() => { if (dirty) { dirty = false; fs.writeFile(FILE, JSON.stringify(DB), () => {}); } }, 5000);
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".ico": "image/x-icon", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".map": "application/json" };
+const lastScore = {};
 const CODE = /^MQ-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const send = (res, o, c = 200) => { res.writeHead(c, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
 const server = http.createServer((req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*"); res.setHeader("Access-Control-Allow-Headers", "Content-Type"); res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
   const url = req.url.split("?")[0];
-  if (url === "/health") return send(res, { ok: true, players: Object.keys(DB).length });
-  if (req.method === "POST" && ["/account", "/restore", "/sync"].includes(url)) {
+  if (url === "/health") return send(res, { ok: true, players: Object.keys(DB).filter((k) => k !== "_b").length });
+  if (req.method === "POST" && ["/account", "/restore", "/sync", "/score", "/top"].includes(url)) {
     let b = ""; req.on("data", (d) => { b += d; if (b.length > 200000) req.destroy(); });
     req.on("end", () => {
       let j; try { j = JSON.parse(b); } catch { return send(res, { error: "bad json" }, 400); }
+      if (url === "/score" || url === "/top") {
+        const B = (DB._b = DB._b || {}), g = j.g === "dungeon" ? "dungeon" : null; if (!g) return send(res, { error: "bad board" }, 400); const L = (B[g] = B[g] || []);
+        if (url === "/top") return send(res, { top: L.slice(0, 20) });
+        const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress, now = Date.now(); if (lastScore[ip] && now - lastScore[ip] < 3000) return send(res, { error: "slow down" }, 429); lastScore[ip] = now;
+        const name = String(j.name || "Hero").replace(/[<>]/g, "").slice(0, 20) || "Hero", sc = Math.round(+j.score), f = Math.round(+j.f), dif = ["Easy", "Normal", "Hard", "Nightmare"].includes(j.dif) ? j.dif : "Normal";
+        if (!(sc >= 0 && sc <= 200000 && f >= 1 && f <= 500)) return send(res, { error: "bad score" }, 400);
+        const old = L.find((x) => x.name === name); if (old && old.sc >= sc) return send(res, { ok: true });
+        if (old) L.splice(L.indexOf(old), 1); L.push({ name, f, sc, dif, d: new Date().toISOString().slice(0, 10) }); L.sort((a, b) => b.sc - a.sc); L.length = Math.min(L.length, 50); dirty = true; return send(res, { ok: true });
+      }
       if (!CODE.test(j.code || "")) return send(res, { error: "bad code" }, 400);
       if (url === "/account") { if (!DB[j.code]) DB[j.code] = { name: String(j.name || "").slice(0, 24), data: null, t: Date.now() }; dirty = true; return send(res, { ok: true }); }
       const p = DB[j.code];
