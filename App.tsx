@@ -12,7 +12,7 @@ import { ActivityIndicator, Animated, Easing, Linking, Platform, Pressable, Safe
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create, all } from "mathjs";
 
-const RENDER_URL: string = "https://math-quest-mcbs.onrender.com/" as string; // e.g. "https://mathquest.onrender.com" (needed for the APK / GitHub Pages). On the web it is auto-detected when the site is served by your Render server.
+const RENDER_URL: string = "" as string; // e.g. "https://mathquest.onrender.com" (needed for the APK / GitHub Pages). On the web it is auto-detected when the site is served by your Render server.
 const SERVER_URL: string = RENDER_URL || (Platform.OS === "web" && typeof window !== "undefined" && /onrender\.com$/.test(window.location.hostname) ? window.location.origin : "");
 const GEMMA_PAGE = "https://ai.google.dev/gemma";
 const MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
@@ -267,10 +267,18 @@ function Btn({ l, onPress, c = "pri", dis, sm, style }: any) {
   );
 }
 function Chip({ l, on, onPress, style }: any) {
-  const { P } = useC();
-  return (<Pressable onPress={onPress} style={[{ paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1.5, borderColor: on ? P.priD : P.line, backgroundColor: on ? P.pri : P.alt }, style]}><Text style={{ fontSize: 12, fontWeight: "700", color: on ? "#fff" : P.ink }}>{l}</Text></Pressable>);
+  const { P, rm } = useC(); const sc = useRef(new Animated.Value(1)).current, pop = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => { if (rm) return; Animated.spring(pop, { toValue: on ? 1 : 0, useNativeDriver: ND, friction: 4, tension: 140 }).start(); }, [on]);
+  const to = (v: number) => !rm && Animated.spring(sc, { toValue: v, useNativeDriver: ND, speed: 50, bounciness: 8 }).start();
+  const web: any = Platform.OS === "web" ? { transitionProperty: "background-color,border-color", transitionDuration: "220ms", cursor: "pointer" } : {};
+  return (<Pressable onPress={onPress} onPressIn={() => to(0.92)} onPressOut={() => to(1)}><Animated.View style={[{ paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1.5, borderColor: on ? P.priD : P.line, backgroundColor: on ? P.pri : P.alt, transform: [{ scale: Animated.multiply(sc, pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] })) }] }, web, style]}><Text style={{ fontSize: 12, fontWeight: "700", color: on ? "#fff" : P.ink }}>{l}</Text></Animated.View></Pressable>);
 }
-function Card({ children, style }: any) { const { P } = useC(); return <View style={[{ backgroundColor: P.card, borderColor: P.line, borderWidth: 1, borderRadius: 18, padding: 14, gap: 10 }, Platform.OS === "web" ? ({ boxShadow: "0 2px 12px rgba(20,30,50,.07)" } as any) : { elevation: 1 }, style]}>{children}</View>; }
+function Card({ children, style }: any) {
+  const { P, rm } = useC(); const v = useRef(new Animated.Value(rm ? 1 : 0)).current;
+  useEffect(() => { if (!rm) Animated.timing(v, { toValue: 1, duration: 380, easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start(); }, []);
+  const web: any = Platform.OS === "web" ? { boxShadow: "0 2px 12px rgba(20,30,50,.07)", transitionProperty: "box-shadow,border-color", transitionDuration: "250ms" } : { elevation: 1 };
+  return <Animated.View style={[{ backgroundColor: P.card, borderColor: P.line, borderWidth: 1, borderRadius: 18, padding: 14, gap: 10, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1] }) }] }, web, style]}>{children}</Animated.View>;
+}
 function Fade({ children, d = 0, style }: any) {
   const { rm } = useC(); const v = useRef(new Animated.Value(rm ? 1 : 0)).current;
   useEffect(() => { if (!rm) Animated.timing(v, { toValue: 1, duration: 320, delay: d, easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start(); }, []);
@@ -762,7 +770,6 @@ function Profile() {
   const restore = async () => { const r = await api("/restore", { code: rc.trim() }); if (r?.data) { up({ ...r.data, code: rc.trim(), acct: true }); setNote("Progress restored."); } else setNote(SERVER_URL ? "Code not found." : "Server not connected yet — use Import (below) to move progress for now."); };
   const doImport = () => { try { const o = JSON.parse(imp); up({ ...o, av: { ...DEF.av, ...o.av }, city: { ...DEF.city, ...o.city } }); setNote("Imported!"); setImp(""); } catch { setNote("That backup text isn't valid."); } };
   const testAI = async () => { setTest("Testing…"); try { const r = await llm(s, [{ r: "u", t: "Reply with the single word: OK" }], { max: 20, temp: 0 }); setTest("✅ Connected: " + r.trim().slice(0, 30)); } catch (e) { setTest("❌ " + errText(e)); } };
-  const kb = Math.max(1, Math.round(JSON.stringify(syncPayload(s)).length / 102.4) / 10);
   const ti = (v: string, f: any, ph: string, sec?: boolean) => <TextInput value={v} onChangeText={f} placeholder={ph} secureTextEntry={sec} autoCapitalize="none" autoCorrect={false} style={{ borderWidth: 1.5, borderColor: P.line, borderRadius: 12, padding: 10, color: P.ink, backgroundColor: P.card }} />;
   const topics = Object.entries(s.stats).filter(([, v]: any) => v.t >= 2).sort((a: any, b: any) => b[1].t - a[1].t).slice(0, 6);
   if (studio) return <Studio close={() => setStudio(false)} />;
@@ -773,8 +780,7 @@ function Profile() {
       <Btn l="🎨 Open Avatar Studio (hats, outfits, colours, emotes…)" onPress={() => setStudio(true)} />
       <Card><Tx style={{ fontWeight: "800" }}>👤 Account (no email needed)</Tx>
         {s.acct ? <><Tx>Username: <Tx style={{ fontWeight: "800" }}>{s.name}</Tx></Tx><Tx>Recovery code: <Tx style={{ fontFamily: MONO, fontWeight: "800" }}>{s.code}</Tx></Tx><Btn sm l="Copy code" onPress={() => copy(s.code)} /><Btn sm c="gold" l="Switch account / restore another" onPress={() => { up({ acct: false }); setNote("Enter a recovery code below to load another account. Your current code was: " + s.code + " — save it first!"); }} /><Tx style={{ fontSize: 12, color: P.mute }}>{SERVER_URL ? "Progress syncs automatically." : "Progress is saved on this device. It will sync to the server once one is connected."}</Tx></>
-          : <>{ti(nm, setNm, "Choose a username")}<Btn l="Create account" onPress={create} />{ti(rc, setRc, "…or enter a recovery code")}<Btn sm c="gold" l="Restore progress" onPress={restore} /></>}
-        <Tx style={{ fontSize: 11, color: P.mute }}>Sync size ≈ {kb} KB per player — about {Math.floor((500 * 1024) / kb).toLocaleString()} players fit in a 500 MB free database.</Tx></Card>
+          : <>{ti(nm, setNm, "Choose a username")}<Btn l="Create account" onPress={create} />{ti(rc, setRc, "…or enter a recovery code")}<Btn sm c="gold" l="Restore progress" onPress={restore} /></>}</Card>
       <Card><Tx style={{ fontWeight: "800" }}>🤖 AI settings</Tx>
         <View style={{ flexDirection: "row", gap: 6 }}><Chip l="☁️ Gemini (cloud)" on={s.prov === "gemini"} onPress={() => up({ prov: "gemini" })} /><Chip l="💻 Gemma (local)" on={s.prov === "gemma"} onPress={() => up({ prov: "gemma" })} /></View>
         {s.prov === "gemini" ? <>{ti(s.key, (v: string) => up({ key: v }), "Gemini API key", true)}{ti(s.model, (v: string) => up({ model: v }), "Model, e.g. gemini-3.5-flash")}<Tx style={{ fontSize: 11, color: P.mute }}>Get a free key at aistudio.google.com. Stored only on this device. If a model name fails, the app automatically tries other Gemini models. Free-tier prompts may be used by Google to improve its products — don't type personal info.</Tx></>
@@ -867,8 +873,8 @@ const VAULT: any[] = [
 function More({ go }: any) {
   const [sub, setSub] = useState("daily");
   const tabs = [["daily", "📅 Daily"], ["badges", "🏅 Badges"], ["vault", "📚 Formulas"], ["miss", "❌ Mistakes"], ["speed", "⚡ Speed"], ["sheet", "🖨️ Worksheet"], ["calc", "🧮 Calc"], ["graph", "📈 Graph"], ["units", "📏 Units"], ["g24", "🃏 24 Game"], ["match", "🧠 Match"], ["focus", "⏳ Focus"], ["stats", "📊 Stats"], ["themes", "🎨 Themes"], ["avatar", "👤 Avatar"]];
-  return (<View style={{ flex: 1 }}><ScrollView horizontal style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6, padding: 10 }}>{tabs.map(([k, l]) => <Chip key={k} l={l} on={sub === k} onPress={() => setSub(k)} />)}</ScrollView>
-    {sub === "daily" ? <Daily go={go} /> : sub === "badges" ? <Badges /> : sub === "vault" ? <Vault /> : sub === "miss" ? <Mistakes go={go} /> : sub === "speed" ? <Speed /> : sub === "sheet" ? <Sheet /> : sub === "calc" ? <Calc /> : sub === "graph" ? <Graph /> : sub === "units" ? <Units /> : sub === "g24" ? <Game24 /> : sub === "match" ? <Match /> : sub === "focus" ? <Focus /> : sub === "stats" ? <Stats go={go} /> : sub === "avatar" ? <Studio /> : <Themes />}</View>);
+  return (<View style={{ flex: 1, width: "100%", maxWidth: 640, minWidth: 0, alignSelf: "center", overflow: "hidden" }}><ScrollView horizontal style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6, padding: 10 }} showsHorizontalScrollIndicator={false}>{tabs.map(([k, l]) => <Chip key={k} l={l} on={sub === k} onPress={() => setSub(k)} />)}</ScrollView>
+    <Fade key={sub} style={{ flex: 1 }}>{sub === "daily" ? <Daily go={go} /> : sub === "badges" ? <Badges /> : sub === "vault" ? <Vault /> : sub === "miss" ? <Mistakes go={go} /> : sub === "speed" ? <Speed /> : sub === "sheet" ? <Sheet /> : sub === "calc" ? <Calc /> : sub === "graph" ? <Graph /> : sub === "units" ? <Units /> : sub === "g24" ? <Game24 /> : sub === "match" ? <Match /> : sub === "focus" ? <Focus /> : sub === "stats" ? <Stats go={go} /> : sub === "avatar" ? <Studio /> : <Themes />}</Fade></View>);
 }
 function Daily({ go }: any) {
   const { s, up, P } = useC(); const fresh = s.dq.d === today(), dq = fresh ? s.dq : { ans: 0, ok: 0, stg: 0, duel: 0, cont: 0, floor: 0, cl: {} }, pz = s.pz, [ld, setLd] = useState(false);
@@ -1503,8 +1509,10 @@ function Avatar({ av, size = 96, full, anim, ring }: any) {
 
 const pvFull = ["top", "pants", "shoe", "back", "hand", "fx", "emote", "aura", "pet"];
 function Tile({ on, locked, price, onPress, children, label }: any) {
-  const { P } = useC();
-  return (<Pressable onPress={onPress} style={{ width: "31%", flexGrow: 1, maxWidth: 130, alignItems: "center", gap: 4, padding: 6, borderRadius: 14, borderWidth: 2.5, borderColor: on ? P.pri : P.line, backgroundColor: on ? P.pri + "18" : P.card }}>{children}<Tx style={{ fontSize: 11, fontWeight: "700" }} numberOfLines={1}>{label}</Tx>{locked && <Tx style={{ fontSize: 10, color: P.goldD, fontWeight: "800" }}>🔒 {price} 🪙</Tx>}</Pressable>);
+  const { P, rm } = useC(); const sc = useRef(new Animated.Value(1)).current, sel = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => { if (!rm) Animated.spring(sel, { toValue: on ? 1 : 0, useNativeDriver: ND, friction: 4, tension: 150 }).start(); }, [on]);
+  const to = (v: number) => !rm && Animated.spring(sc, { toValue: v, useNativeDriver: ND, speed: 50, bounciness: 8 }).start();
+  return (<Pressable onPress={onPress} onPressIn={() => to(0.94)} onPressOut={() => to(1)} style={{ width: "31%", flexGrow: 1 }}><Animated.View style={[{ alignItems: "center", gap: 4, padding: 6, borderRadius: 14, borderWidth: 2.5, borderColor: on ? P.pri : P.line, backgroundColor: on ? P.pri + "18" : P.card, transform: [{ scale: Animated.multiply(sc, sel.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] })) }] }, Platform.OS === "web" ? ({ transitionProperty: "background-color,border-color", transitionDuration: "200ms" } as any) : null]}>{children}<Tx style={{ fontSize: 11, fontWeight: "700" }} numberOfLines={1}>{label}</Tx>{locked && <Tx style={{ fontSize: 10, color: P.goldD, fontWeight: "800" }}>🔒 {price} 🪙</Tx>}</Animated.View></Pressable>);
 }
 function ColorPick({ value, onChange }: any) {
   const { P } = useC(); const [hx, setHx] = useState(value);
@@ -1547,7 +1555,7 @@ function Studio({ close }: any) {
   const cp = (field: string, label: string) => (<><Tx style={{ fontSize: 12, color: P.mute }}>{label}</Tx><ColorPick value={A[field] || "#ffffff"} onChange={(c: string) => set({ [field]: c })} /></>);
   const slots = s.outfits || [], strip = (a: any) => { const { own, ...r } = a; return r; };
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, width: "100%", maxWidth: 640, minWidth: 0, alignSelf: "center", overflow: "hidden" }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingTop: 8 }}>{close ? <Btn sm c="gold" l="← Back" onPress={close} /> : <Tx style={{ fontWeight: "800", fontSize: 16 }}>🎨 Avatar Studio</Tx>}<Tx style={{ fontWeight: "800" }}>🪙 {s.coins}</Tx><Btn sm c="vio" l="🎲 Randomize" onPress={rand} /></View>
       <View style={{ alignItems: "center", paddingVertical: 8 }}><Avatar av={av} size={190} full anim /></View>
       {!!msg && <Tx style={{ textAlign: "center", fontWeight: "700", color: P.fox }}>{msg}</Tx>}

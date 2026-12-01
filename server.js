@@ -6,23 +6,8 @@ fs.mkdirSync(DIR, { recursive: true });
 const FILE = path.join(DIR, "players.json");
 let DB = {}; try { DB = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch {}
 let dirty = false; setInterval(() => { if (dirty) { dirty = false; fs.writeFile(FILE, JSON.stringify(DB), () => {}); } }, 5000);
-/* ---------- storage: Supabase (permanent) when SUPABASE_URL + SUPABASE_KEY are set, otherwise a local JSON file ---------- */
-const SB = (process.env.SUPABASE_URL || "").replace(/\/$/, ""), SBK = process.env.SUPABASE_KEY || "";
-const sb = async (method, pth, body, prefer) => {
-  const r = await fetch(SB + "/rest/v1/" + pth, { method, headers: { apikey: SBK, Authorization: "Bearer " + SBK, "Content-Type": "application/json", ...(prefer ? { Prefer: prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
-  if (!r.ok) throw new Error("supabase " + r.status + " " + (await r.text()).slice(0, 200));
-  const x = await r.text(); return x ? JSON.parse(x) : null;
-};
-const q = encodeURIComponent;
-const store = SB && SBK ? {
-  kind: "supabase",
-  account: (code, name) => sb("POST", "players?on_conflict=code", [{ code, name, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"),
-  restore: async (code) => { const r = await sb("GET", `players?code=eq.${q(code)}&select=data`); return r && r[0] && r[0].data ? r[0].data : null; },
-  sync: async (code, data) => { const r = await sb("PATCH", `players?code=eq.${q(code)}`, { data, updated_at: new Date().toISOString() }, "return=representation"); return !!(r && r.length); },
-  score: async (g, name, sc, f, dif) => { const o = await sb("GET", `scores?board=eq.${q(g)}&name=eq.${q(name)}&select=score`); if (o && o[0] && o[0].score >= sc) return; await sb("POST", "scores?on_conflict=board,name", [{ board: g, name, score: sc, f, dif, d: new Date().toISOString().slice(0, 10) }], "resolution=merge-duplicates,return=minimal"); },
-  top: async (g) => { const r = await sb("GET", `scores?board=eq.${q(g)}&order=score.desc&limit=20&select=name,f,score,dif,d`); return (r || []).map((x) => ({ name: x.name, f: x.f, sc: x.score, dif: x.dif, d: x.d })); },
-  ping: () => sb("GET", "players?select=code&limit=1"),
-} : {
+/* ---------- storage: local JSON file ---------- */
+const store = {
   kind: "file",
   account: async (code, name) => { if (!DB[code]) DB[code] = { name, data: null, t: Date.now() }; dirty = true; },
   restore: async (code) => (DB[code] && DB[code].data) || null,
