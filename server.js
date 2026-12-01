@@ -6,6 +6,31 @@ fs.mkdirSync(DIR, { recursive: true });
 const FILE = path.join(DIR, "players.json");
 let DB = {}; try { DB = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch {}
 let dirty = false; setInterval(() => { if (dirty) { dirty = false; fs.writeFile(FILE, JSON.stringify(DB), () => {}); } }, 5000);
+/* ---------- storage: Supabase (permanent) when SUPABASE_URL + SUPABASE_KEY are set, otherwise a local JSON file ---------- */
+const SB = (process.env.SUPABASE_URL || "").replace(/\/$/, ""), SBK = process.env.SUPABASE_KEY || "";
+const sb = async (method, pth, body, prefer) => {
+  const r = await fetch(SB + "/rest/v1/" + pth, { method, headers: { apikey: SBK, Authorization: "Bearer " + SBK, "Content-Type": "application/json", ...(prefer ? { Prefer: prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error("supabase " + r.status + " " + (await r.text()).slice(0, 200));
+  const x = await r.text(); return x ? JSON.parse(x) : null;
+};
+const q = encodeURIComponent;
+const store = SB && SBK ? {
+  kind: "supabase",
+  account: (code, name) => sb("POST", "players?on_conflict=code", [{ code, name, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"),
+  restore: async (code) => { const r = await sb("GET", `players?code=eq.${q(code)}&select=data`); return r && r[0] && r[0].data ? r[0].data : null; },
+  sync: async (code, data) => { const r = await sb("PATCH", `players?code=eq.${q(code)}`, { data, updated_at: new Date().toISOString() }, "return=representation"); return !!(r && r.length); },
+  score: async (g, name, sc, f, dif) => { const o = await sb("GET", `scores?board=eq.${q(g)}&name=eq.${q(name)}&select=score`); if (o && o[0] && o[0].score >= sc) return; await sb("POST", "scores?on_conflict=board,name", [{ board: g, name, score: sc, f, dif, d: new Date().toISOString().slice(0, 10) }], "resolution=merge-duplicates,return=minimal"); },
+  top: async (g) => { const r = await sb("GET", `scores?board=eq.${q(g)}&order=score.desc&limit=20&select=name,f,score,dif,d`); return (r || []).map((x) => ({ name: x.name, f: x.f, sc: x.score, dif: x.dif, d: x.d })); },
+  ping: () => sb("GET", "players?select=code&limit=1"),
+} : {
+  kind: "file",
+  account: async (code, name) => { if (!DB[code]) DB[code] = { name, data: null, t: Date.now() }; dirty = true; },
+  restore: async (code) => (DB[code] && DB[code].data) || null,
+  sync: async (code, data) => { if (!DB[code]) return false; DB[code].data = data; DB[code].t = Date.now(); dirty = true; return true; },
+  score: async (g, name, sc, f, dif) => { const B = (DB._b = DB._b || {}), L = (B[g] = B[g] || []), old = L.find((x) => x.name === name); if (old && old.sc >= sc) return; if (old) L.splice(L.indexOf(old), 1); L.push({ name, f, sc, dif, d: new Date().toISOString().slice(0, 10) }); L.sort((a, b) => b.sc - a.sc); L.length = Math.min(L.length, 50); dirty = true; },
+  top: async (g) => ((DB._b || {})[g] || []).slice(0, 20),
+  ping: async () => {},
+};
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".ico": "image/x-icon", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".map": "application/json" };
 const lastScore = {};
 const CODE = /^MQ-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
@@ -14,27 +39,26 @@ const server = http.createServer((req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*"); res.setHeader("Access-Control-Allow-Headers", "Content-Type"); res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
   const url = req.url.split("?")[0];
-  if (url === "/health") return send(res, { ok: true, players: Object.keys(DB).filter((k) => k !== "_b").length });
+  if (url === "/health") return store.ping().then(() => send(res, { ok: true, store: store.kind, players: store.kind === "file" ? Object.keys(DB).filter((k) => k !== "_b").length : undefined })).catch((e) => send(res, { ok: false, store: store.kind, error: String(e.message).slice(0, 120) }, 500));
   if (req.method === "POST" && ["/account", "/restore", "/sync", "/score", "/top"].includes(url)) {
     let b = ""; req.on("data", (d) => { b += d; if (b.length > 200000) req.destroy(); });
-    req.on("end", () => {
+    req.on("end", async () => {
       let j; try { j = JSON.parse(b); } catch { return send(res, { error: "bad json" }, 400); }
-      if (url === "/score" || url === "/top") {
-        const B = (DB._b = DB._b || {}), g = j.g === "dungeon" ? "dungeon" : null; if (!g) return send(res, { error: "bad board" }, 400); const L = (B[g] = B[g] || []);
-        if (url === "/top") return send(res, { top: L.slice(0, 20) });
-        const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress, now = Date.now(); if (lastScore[ip] && now - lastScore[ip] < 3000) return send(res, { error: "slow down" }, 429); lastScore[ip] = now;
-        const name = String(j.name || "Hero").replace(/[<>]/g, "").slice(0, 20) || "Hero", sc = Math.round(+j.score), f = Math.round(+j.f), dif = ["Easy", "Normal", "Hard", "Nightmare"].includes(j.dif) ? j.dif : "Normal";
-        if (!(sc >= 0 && sc <= 200000 && f >= 1 && f <= 500)) return send(res, { error: "bad score" }, 400);
-        const old = L.find((x) => x.name === name); if (old && old.sc >= sc) return send(res, { ok: true });
-        if (old) L.splice(L.indexOf(old), 1); L.push({ name, f, sc, dif, d: new Date().toISOString().slice(0, 10) }); L.sort((a, b) => b.sc - a.sc); L.length = Math.min(L.length, 50); dirty = true; return send(res, { ok: true });
-      }
-      if (!CODE.test(j.code || "")) return send(res, { error: "bad code" }, 400);
-      if (url === "/account") { if (!DB[j.code]) DB[j.code] = { name: String(j.name || "").slice(0, 24), data: null, t: Date.now() }; dirty = true; return send(res, { ok: true }); }
-      const p = DB[j.code];
-      if (url === "/restore") return p && p.data ? send(res, { data: p.data }) : send(res, { error: "not found" }, 404);
-      if (!p) return send(res, { error: "not found" }, 404);
-      if (JSON.stringify(j.data || {}).length > 60000) return send(res, { error: "too big" }, 413);
-      p.data = j.data; p.t = Date.now(); dirty = true; send(res, { ok: true });
+      try {
+        if (url === "/score" || url === "/top") {
+          const g = j.g === "dungeon" ? "dungeon" : null; if (!g) return send(res, { error: "bad board" }, 400);
+          if (url === "/top") return send(res, { top: await store.top(g) });
+          const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress, now = Date.now(); if (lastScore[ip] && now - lastScore[ip] < 3000) return send(res, { error: "slow down" }, 429); lastScore[ip] = now;
+          const name = String(j.name || "Hero").replace(/[<>]/g, "").slice(0, 20) || "Hero", sc = Math.round(+j.score), f = Math.round(+j.f), dif = ["Easy", "Normal", "Hard", "Nightmare"].includes(j.dif) ? j.dif : "Normal";
+          if (!(sc >= 0 && sc <= 200000 && f >= 1 && f <= 500)) return send(res, { error: "bad score" }, 400);
+          await store.score(g, name, sc, f, dif); return send(res, { ok: true });
+        }
+        if (!CODE.test(j.code || "")) return send(res, { error: "bad code" }, 400);
+        if (url === "/account") { await store.account(j.code, String(j.name || "").slice(0, 24)); return send(res, { ok: true }); }
+        if (url === "/restore") { const d = await store.restore(j.code); return d ? send(res, { data: d }) : send(res, { error: "not found" }, 404); }
+        if (JSON.stringify(j.data || {}).length > 60000) return send(res, { error: "too big" }, 413);
+        return (await store.sync(j.code, j.data)) ? send(res, { ok: true }) : send(res, { error: "not found" }, 404);
+      } catch (e) { console.error(e.message); send(res, { error: "storage error" }, 500); }
     }); return;
   }
   // static web app (also under /math-quest/ so the GitHub-Pages build works unchanged)

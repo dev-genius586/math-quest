@@ -12,7 +12,7 @@ import { ActivityIndicator, Animated, Easing, Linking, Platform, Pressable, Safe
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create, all } from "mathjs";
 
-const RENDER_URL: string = "" as string; // e.g. "https://mathquest.onrender.com" (needed for the APK / GitHub Pages). On the web it is auto-detected when the site is served by your Render server.
+const RENDER_URL: string = "https://math-quest-mcbs.onrender.com/" as string; // e.g. "https://mathquest.onrender.com" (needed for the APK / GitHub Pages). On the web it is auto-detected when the site is served by your Render server.
 const SERVER_URL: string = RENDER_URL || (Platform.OS === "web" && typeof window !== "undefined" && /onrender\.com$/.test(window.location.hostname) ? window.location.origin : "");
 const GEMMA_PAGE = "https://ai.google.dev/gemma";
 const MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
@@ -74,8 +74,8 @@ const SKIN = ["#FDE0C8", "#F5C9A0", "#E0A878", "#C68642", "#8D5524", "#5C3A1E"];
 const HAIRC = ["#1F1B16", "#5A3A22", "#B5651D", "#E8C547", "#C0392B", "#6D28D9"];
 const SHIRT = ["#1E88E5", "#2E7D32", "#F59E0B", "#D32F2F", "#6D28D9", "#0E7C86", "#FF6B2B", "#EC4899"];
 const T: any = {
-  en: { quests: "Quests", practice: "Practice", duels: "Duels", city: "City", pi: "Pi", profile: "Profile", more: "More" },
-  hi: { quests: "क्वेस्ट", practice: "अभ्यास", duels: "द्वंद्व", city: "शहर", pi: "पाई", profile: "प्रोफ़ाइल", more: "और" },
+  en: { quests: "Quests", practice: "Practice", duels: "Duels", city: "City", pi: "Pi", profile: "Profile", more: "More", lab: "Lab" },
+  hi: { quests: "क्वेस्ट", practice: "अभ्यास", duels: "द्वंद्व", city: "शहर", pi: "पाई", profile: "प्रोफ़ाइल", more: "और", lab: "प्रयोगशाला" },
 };
 
 const DEF: any = {
@@ -85,7 +85,7 @@ const DEF: any = {
   av: { skin: 1, hair: 1, hairC: 1, shirt: 0, acc: 0, face: 0, own: [] },
   city: { tiles: {}, bp: [], res: { brick: 6, wood: 4, paint: 3, concrete: 4, glass: 2, steel: 2 }, likes: 0, visitors: 0, last: 0, done: 0, f: 0, v: 0 },
   miss: [], dq: { d: "", ans: 0, ok: 0, stg: 0, duel: 0, cont: 0, floor: 0, cl: {} }, pz: { d: "", q: null, done: false, pick: null }, spd: 0,
-  dlb: [], theme: 0, lg: { d: "", n: 0 }, fc: 0,
+  lab: { pet: { sp: "", t: 0, fed: 0, nm: "Buddy", gift: "" }, boss: { d: "", x: 0, cl: false }, hi: {} }, outfits: [], dlb: [], theme: 0, lg: { d: "", n: 0 }, fc: 0,
   chat: [], notes: [], lang: "en", cb: false, rm: false, dys: false,
 };
 
@@ -317,31 +317,6 @@ function Typer({ t, go, onTick }: any) {
   }, [t]);
   useEffect(() => { onTick && onTick(); }, [n]);
   return <Pressable onPress={() => setN(t.length)}><Md t={t.slice(0, n)} /></Pressable>;
-}
-
-function Avatar({ av, size = 96 }: any) {
-  const S = size, sk = SKIN[av.skin], hc = HAIRC[av.hairC], W = S * 0.5, ink = "#3B2417";
-  const ab = (w: number, extra: any) => ({ position: "absolute" as const, left: (S - w) / 2, width: w, ...extra });
-  return (
-    <View style={{ width: S, height: S, borderRadius: S / 2, backgroundColor: "#CFE8FF", overflow: "hidden" }}>
-      <View style={ab(S * 0.8, { bottom: -S * 0.16, height: S * 0.5, borderRadius: S * 0.3, backgroundColor: SHIRT[av.shirt] })} />
-      {av.hair === 2 && <View style={ab(S * 0.62, { top: S * 0.18, height: S * 0.58, borderRadius: S * 0.22, backgroundColor: hc })} />}
-      <View style={ab(W, { top: S * 0.2, height: S * 0.52, borderRadius: S * 0.26, backgroundColor: sk })}>
-        <View style={{ position: "absolute", top: S * 0.2, left: W * 0.2, width: S * 0.06, height: S * 0.06, borderRadius: S, backgroundColor: ink }} />
-        <View style={{ position: "absolute", top: S * 0.2, right: W * 0.2, width: S * 0.06, height: S * 0.06, borderRadius: S, backgroundColor: ink }} />
-        {av.face === 3 ? <View style={{ position: "absolute", top: S * 0.33, left: (W - S * 0.09) / 2, width: S * 0.09, height: S * 0.09, borderRadius: S, backgroundColor: ink }} />
-          : av.face === 1 ? <View style={{ position: "absolute", top: S * 0.32, left: (W - S * 0.22) / 2, width: S * 0.22, height: S * 0.12, borderBottomLeftRadius: S, borderBottomRightRadius: S, backgroundColor: ink }} />
-          : <View style={{ position: "absolute", top: S * 0.3, left: (W - S * 0.2) / 2, width: S * 0.2, height: S * 0.1, borderBottomLeftRadius: S, borderBottomRightRadius: S, borderBottomWidth: Math.max(2, S * 0.03), borderColor: ink }} />}
-        {av.face === 2 && <View style={{ position: "absolute", top: S * 0.17, left: W * 0.1, width: W * 0.8, height: S * 0.1, borderRadius: S * 0.04, backgroundColor: "#111" }} />}
-        {av.acc === 1 && <>{[0.12, 0.54].map((x) => <View key={x} style={{ position: "absolute", top: S * 0.16, left: W * x, width: W * 0.34, height: W * 0.34, borderRadius: S, borderWidth: 2, borderColor: "#222" }} />)}</>}
-      </View>
-      {av.hair > 0 && <View style={ab(S * 0.54, { top: S * 0.15, height: S * 0.2, borderTopLeftRadius: S * 0.27, borderTopRightRadius: S * 0.27, backgroundColor: hc })} />}
-      {av.hair === 3 && [-1, 0, 1].map((i) => <View key={i} style={{ position: "absolute", top: S * 0.08, left: S / 2 - S * 0.06 + i * S * 0.14, width: S * 0.12, height: S * 0.12, backgroundColor: hc, transform: [{ rotate: "45deg" }] }} />)}
-      {av.hair === 4 && <View style={ab(S * 0.18, { top: S * 0.04, height: S * 0.18, borderRadius: S, backgroundColor: hc })} />}
-      {av.acc === 2 && <><View style={ab(S * 0.66, { top: S * 0.16, height: S * 0.05, borderRadius: 3, backgroundColor: "#FF6B2B" })} /><View style={ab(S * 0.44, { top: S * 0.03, height: S * 0.15, borderTopLeftRadius: S * 0.2, borderTopRightRadius: S * 0.2, backgroundColor: "#FF6B2B" })} /></>}
-      {av.acc === 3 && <><View style={ab(S * 0.42, { top: S * 0.1, height: S * 0.08, backgroundColor: "#F5B301", borderRadius: 2 })} />{[-1, 0, 1].map((i) => <View key={i} style={{ position: "absolute", top: S * 0.03, left: S / 2 - S * 0.045 + i * S * 0.16, width: S * 0.09, height: S * 0.09, backgroundColor: "#F5B301", transform: [{ rotate: "45deg" }] }} />)}</>}
-    </View>
-  );
 }
 
 /* ====================== ISOMETRIC 3D CITY RENDERER (web canvas) ====================== */
@@ -775,6 +750,7 @@ function PiChat({ draft, clear }: any) {
 
 /* ============================== PROFILE ============================== */
 function Profile() {
+  const [studio, setStudio] = useState(false);
   const { s, up, P } = useC();
   const [nm, setNm] = useState(s.name), [exp, setExp] = useState(""), [imp, setImp] = useState(""), [note, setNote] = useState(""), [rc, setRc] = useState(""), [test, setTest] = useState("");
   const av = s.av;
@@ -789,13 +765,14 @@ function Profile() {
   const kb = Math.max(1, Math.round(JSON.stringify(syncPayload(s)).length / 102.4) / 10);
   const ti = (v: string, f: any, ph: string, sec?: boolean) => <TextInput value={v} onChangeText={f} placeholder={ph} secureTextEntry={sec} autoCapitalize="none" autoCorrect={false} style={{ borderWidth: 1.5, borderColor: P.line, borderRadius: 12, padding: 10, color: P.ink, backgroundColor: P.card }} />;
   const topics = Object.entries(s.stats).filter(([, v]: any) => v.t >= 2).sort((a: any, b: any) => b[1].t - a[1].t).slice(0, 6);
+  if (studio) return <Studio close={() => setStudio(false)} />;
   return (
     <ScrollView contentContainerStyle={dpad}>
       {!!note && <Card><Tx style={{ fontWeight: "700" }}>{note}</Tx></Card>}
-      <Card style={{ alignItems: "center" }}><Avatar av={av} size={120} /><Tx style={{ fontSize: 18, fontWeight: "800" }}>{s.name || "Guest"}</Tx><Tx style={{ color: P.mute }}>⚡ {s.xp} XP • 🔥 {s.streak}d • 🏆 {s.trophies} • 🏰 floor {s.dBest}</Tx></Card>
-      <Card><Tx style={{ fontWeight: "800" }}>🎨 Avatar</Tx><Tx style={{ fontSize: 12, color: P.mute }}>Skin</Tx><Sw g="skin" cols={SKIN} /><Tx style={{ fontSize: 12, color: P.mute }}>Hair style</Tx><Ch g="hair" labels={["Bald", "Short", "Long", "Spiky", "Bun"]} /><Tx style={{ fontSize: 12, color: P.mute }}>Hair colour</Tx><Sw g="hairC" cols={HAIRC} /><Tx style={{ fontSize: 12, color: P.mute }}>Shirt</Tx><Sw g="shirt" cols={SHIRT} /><Tx style={{ fontSize: 12, color: P.mute }}>Accessory</Tx><Ch g="acc" labels={["None", "Glasses", "Hat", "Crown"]} /><Tx style={{ fontSize: 12, color: P.mute }}>Face</Tx><Ch g="face" labels={["Smile", "Grin", "Cool", "Wow"]} /></Card>
+      <Card style={{ alignItems: "center" }}><Avatar av={av} size={200} full anim /><Tx style={{ fontSize: 18, fontWeight: "800" }}>{s.name || "Guest"}</Tx><Tx style={{ color: P.mute }}>⚡ {s.xp} XP • 🔥 {s.streak}d • 🏆 {s.trophies} • 🏰 floor {s.dBest}</Tx></Card>
+      <Btn l="🎨 Open Avatar Studio (hats, outfits, colours, emotes…)" onPress={() => setStudio(true)} />
       <Card><Tx style={{ fontWeight: "800" }}>👤 Account (no email needed)</Tx>
-        {s.acct ? <><Tx>Username: <Tx style={{ fontWeight: "800" }}>{s.name}</Tx></Tx><Tx>Recovery code: <Tx style={{ fontFamily: MONO, fontWeight: "800" }}>{s.code}</Tx></Tx><Btn sm l="Copy code" onPress={() => copy(s.code)} /><Tx style={{ fontSize: 12, color: P.mute }}>{SERVER_URL ? "Progress syncs automatically." : "Progress is saved on this device. It will sync to the server once one is connected."}</Tx></>
+        {s.acct ? <><Tx>Username: <Tx style={{ fontWeight: "800" }}>{s.name}</Tx></Tx><Tx>Recovery code: <Tx style={{ fontFamily: MONO, fontWeight: "800" }}>{s.code}</Tx></Tx><Btn sm l="Copy code" onPress={() => copy(s.code)} /><Btn sm c="gold" l="Switch account / restore another" onPress={() => { up({ acct: false }); setNote("Enter a recovery code below to load another account. Your current code was: " + s.code + " — save it first!"); }} /><Tx style={{ fontSize: 12, color: P.mute }}>{SERVER_URL ? "Progress syncs automatically." : "Progress is saved on this device. It will sync to the server once one is connected."}</Tx></>
           : <>{ti(nm, setNm, "Choose a username")}<Btn l="Create account" onPress={create} />{ti(rc, setRc, "…or enter a recovery code")}<Btn sm c="gold" l="Restore progress" onPress={restore} /></>}
         <Tx style={{ fontSize: 11, color: P.mute }}>Sync size ≈ {kb} KB per player — about {Math.floor((500 * 1024) / kb).toLocaleString()} players fit in a 500 MB free database.</Tx></Card>
       <Card><Tx style={{ fontWeight: "800" }}>🤖 AI settings</Tx>
@@ -829,7 +806,7 @@ function TabBtn({ e, on, label, onPress }: any) {
   useEffect(() => { Animated.spring(v, { toValue: on ? 1 : 0, useNativeDriver: ND, friction: 5, tension: 120 }).start(); }, [on]);
   return (<Pressable onPress={onPress} accessibilityLabel={label} style={{ flex: 1, alignItems: "center", paddingVertical: 5, borderRadius: 12, backgroundColor: on ? P.alt : "transparent" }}><Animated.Text style={{ fontSize: 20, transform: [{ scale: rm ? 1 : v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] }) }, { translateY: rm ? 0 : v.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) }] }}>{e}</Animated.Text><Text style={{ fontSize: 10, fontWeight: "700", color: on ? P.pri : P.mute }}>{label}</Text></Pressable>);
 }
-const TABS: [string, string][] = [["quests", "🗺️"], ["practice", "🎯"], ["duels", "⚔️"], ["city", "🏙️"], ["pi", "🦊"], ["more", "⭐"], ["profile", "🙂"]];
+const TABS: [string, string][] = [["quests", "🗺️"], ["practice", "🎯"], ["duels", "⚔️"], ["city", "🏙️"], ["pi", "🦊"], ["lab", "🧪"], ["more", "⭐"], ["profile", "🙂"]];
 export default function App() {
   const { s, up, ready } = useSave(); const [tab, setTab] = useState("quests"), [draft, setDraft] = useState(""), fade = useRef(new Animated.Value(1)).current;
   const P = { ...(s.cb ? CB : LIGHT), ...((THEMES[s.theme || 0] || THEMES[0]).p) }, t = T[s.lang] || T.en;
@@ -840,16 +817,18 @@ export default function App() {
   if (!ready) return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: LIGHT.bg }}><ActivityIndicator /></View>;
   return (
     <Ctx.Provider value={ctx}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: P.bg }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8, backgroundColor: P.card, borderBottomWidth: 1, borderColor: P.line }}>
-          <Pressable onPress={() => setTab("profile")} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Avatar av={s.av} size={34} /><Text style={{ color: P.fox, fontWeight: "800", fontSize: 17 }}>MathQuest</Text></Pressable>
-          <View style={{ flexDirection: "row", gap: 9 }}>{[["🎖️", "L" + lvlOf(s.xp)], ["🔥", s.streak], ["⚡", s.xp], ["🪙", s.coins], ["💎", s.gems]].map(([e, v]: any) => <Text key={e} style={{ color: P.ink, fontWeight: "700", fontSize: 12 }}>{e}{v}</Text>)}</View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: P.bg, ...(Platform.OS === "web" ? ({ backgroundImage: `radial-gradient(${P.line} 1px, transparent 1px)`, backgroundSize: "18px 18px" } as any) : {}) }}>
+        <View style={{ paddingHorizontal: 12, paddingVertical: 8, backgroundColor: P.card, borderBottomWidth: 1, borderColor: P.line, ...(Platform.OS === "web" ? ({ boxShadow: "0 2px 14px rgba(20,30,50,.07)" } as any) : { elevation: 2 }) }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Pressable onPress={() => setTab("profile")} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Avatar av={s.av} size={42} ring={ringC(lvlOf(s.xp))} /><View><Text style={{ color: P.fox, fontWeight: "900", fontSize: 16 }} numberOfLines={1}>{s.name || "MathQuest"}</Text><Text style={{ color: P.mute, fontSize: 11, fontWeight: "700" }}>Lv {lvlOf(s.xp)} · {lvT(lvlOf(s.xp))}</Text></View></Pressable>
+            <View style={{ flexDirection: "row", gap: 6 }}>{[["🔥", s.streak], ["🪙", s.coins], ["💎", s.gems]].map(([e, v]: any) => <View key={e} style={{ flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: P.alt, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}><Text style={{ fontSize: 12 }}>{e}</Text><Text style={{ color: P.ink, fontWeight: "800", fontSize: 12 }}>{v}</Text></View>)}</View>
+          </View>
         </View>
         <View style={{ height: 3, backgroundColor: P.alt }}><View style={{ height: 3, width: `${Math.round(100 * (s.xp - 40 * (lvlOf(s.xp) - 1) ** 2) / (40 * lvlOf(s.xp) ** 2 - 40 * (lvlOf(s.xp) - 1) ** 2))}%` as any, backgroundColor: P.fox }} /></View>
         <Animated.View style={{ flex: 1, opacity: fade }}>
-          {tab === "quests" && <Quests go={go} />}{tab === "practice" && <Practice go={go} />}{tab === "duels" && <Duels go={go} />}{tab === "city" && <City />}{tab === "pi" && <PiChat draft={draft} clear={() => setDraft("")} />}{tab === "more" && <More go={go} />}{tab === "profile" && <Profile />}
+          {tab === "quests" && <Quests go={go} />}{tab === "practice" && <Practice go={go} />}{tab === "duels" && <Duels go={go} />}{tab === "city" && <City />}{tab === "pi" && <PiChat draft={draft} clear={() => setDraft("")} />}{tab === "lab" && <Lab go={go} />}{tab === "more" && <More go={go} />}{tab === "profile" && <Profile />}
         </Animated.View>
-        <View style={{ flexDirection: "row", borderTopWidth: 1, borderColor: P.line, backgroundColor: P.card, paddingVertical: 4 }}>
+        <View style={{ flexDirection: "row", margin: 8, marginTop: 2, borderRadius: 24, borderWidth: 1, borderColor: P.line, backgroundColor: P.card, paddingVertical: 4, paddingHorizontal: 4, ...(Platform.OS === "web" ? ({ boxShadow: "0 6px 24px rgba(20,30,50,.14)" } as any) : { elevation: 6 }) }}>
           {TABS.map(([k, e]) => <TabBtn key={k} k={k} e={e} on={tab === k} label={t[k]} onPress={() => setTab(k)} />)}
         </View>
       </SafeAreaView>
@@ -887,9 +866,9 @@ const VAULT: any[] = [
 ];
 function More({ go }: any) {
   const [sub, setSub] = useState("daily");
-  const tabs = [["daily", "📅 Daily"], ["badges", "🏅 Badges"], ["vault", "📚 Formulas"], ["miss", "❌ Mistakes"], ["speed", "⚡ Speed"], ["sheet", "🖨️ Worksheet"], ["calc", "🧮 Calc"], ["graph", "📈 Graph"], ["units", "📏 Units"], ["g24", "🃏 24 Game"], ["match", "🧠 Match"], ["focus", "⏳ Focus"], ["stats", "📊 Stats"], ["themes", "🎨 Themes"]];
+  const tabs = [["daily", "📅 Daily"], ["badges", "🏅 Badges"], ["vault", "📚 Formulas"], ["miss", "❌ Mistakes"], ["speed", "⚡ Speed"], ["sheet", "🖨️ Worksheet"], ["calc", "🧮 Calc"], ["graph", "📈 Graph"], ["units", "📏 Units"], ["g24", "🃏 24 Game"], ["match", "🧠 Match"], ["focus", "⏳ Focus"], ["stats", "📊 Stats"], ["themes", "🎨 Themes"], ["avatar", "👤 Avatar"]];
   return (<View style={{ flex: 1 }}><ScrollView horizontal style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6, padding: 10 }}>{tabs.map(([k, l]) => <Chip key={k} l={l} on={sub === k} onPress={() => setSub(k)} />)}</ScrollView>
-    {sub === "daily" ? <Daily go={go} /> : sub === "badges" ? <Badges /> : sub === "vault" ? <Vault /> : sub === "miss" ? <Mistakes go={go} /> : sub === "speed" ? <Speed /> : sub === "sheet" ? <Sheet /> : sub === "calc" ? <Calc /> : sub === "graph" ? <Graph /> : sub === "units" ? <Units /> : sub === "g24" ? <Game24 /> : sub === "match" ? <Match /> : sub === "focus" ? <Focus /> : sub === "stats" ? <Stats go={go} /> : <Themes />}</View>);
+    {sub === "daily" ? <Daily go={go} /> : sub === "badges" ? <Badges /> : sub === "vault" ? <Vault /> : sub === "miss" ? <Mistakes go={go} /> : sub === "speed" ? <Speed /> : sub === "sheet" ? <Sheet /> : sub === "calc" ? <Calc /> : sub === "graph" ? <Graph /> : sub === "units" ? <Units /> : sub === "g24" ? <Game24 /> : sub === "match" ? <Match /> : sub === "focus" ? <Focus /> : sub === "stats" ? <Stats go={go} /> : sub === "avatar" ? <Studio /> : <Themes />}</View>);
 }
 function Daily({ go }: any) {
   const { s, up, P } = useC(); const fresh = s.dq.d === today(), dq = fresh ? s.dq : { ans: 0, ok: 0, stg: 0, duel: 0, cont: 0, floor: 0, cl: {} }, pz = s.pz, [ld, setLd] = useState(false);
@@ -1373,4 +1352,383 @@ function LoginCal() {
   return (<Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>🎁 Daily login bonus</Tx><View style={{ flexDirection: "row", gap: 5 }}>{LOGIN.map((r, i) => { const dn = got ? i < lg.n % 7 || (lg.n % 7 === 0 && lg.n > 0) : i < nxt; return (<View key={i} style={{ flex: 1, alignItems: "center", paddingVertical: 7, borderRadius: 10, backgroundColor: dn ? P.ok + "33" : i === nxt && !got ? P.gold + "33" : P.alt, borderWidth: 1.5, borderColor: i === nxt && !got ? P.gold : P.line }}><Tx style={{ fontSize: 10, color: P.mute }}>Day {i + 1}</Tx><Tx style={{ fontSize: 18 }}>{dn ? "✅" : i === 6 ? "🎁" : "🪙"}</Tx><Tx style={{ fontSize: 10, fontWeight: "800" }}>{r[1]}</Tx></View>); })}</View>
     <Btn c="gold" dis={got} l={got ? "Claimed today ✓" : `Claim day ${nxt + 1}: +${LOGIN[nxt][0]} XP +${LOGIN[nxt][1]} 🪙${LOGIN[nxt][2] ? " +" + LOGIN[nxt][2] + " 💎" : ""}`} onPress={claim} /></Card>);
 }
-export { Calc, Graph, Units, Game24, Match, Focus, Stats, Themes, Scenery, Dungeon, More, Daily, Badges, Vault, Mistakes, Speed, Sheet, Quests, Practice, Duels, City, PiChat, Profile, Stage, GEN, STG, localQ, cleanQ, cityMeters, mkContract, drawCity, Ctx, DEF, LIGHT, THEMES, solve24 };
+
+/* ============================== AVATAR STUDIO ============================== */
+const PAL = ["#FFFFFF", "#E0E0E0", "#9E9E9E", "#616161", "#212121", "#000000", "#FDE0C8", "#F5C9A0", "#E0A878", "#C68642", "#8D5524", "#5C3A1E", "#F44336", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#03A9F4", "#00BCD4", "#009688", "#4CAF50", "#8BC34A", "#CDDC39", "#FFEB3B", "#FFC107", "#FF9800", "#FF5722", "#795548", "#607D8B", "#FFCDD2", "#F8BBD0", "#E1BEE7", "#C5CAE9", "#B3E5FC", "#B2DFDB", "#C8E6C9", "#FFF9C4", "#FFE0B2", "#D7CCC8"];
+const AI: any = {
+  hair: [["Bald", 0], ["Short", 0], ["Long", 0], ["Spiky", 40], ["Bun", 40], ["Mohawk", 80], ["Afro", 80], ["Ponytail", 60], ["Bob", 60], ["Buzz", 20], ["Curly", 100], ["Pigtails", 100], ["Side part", 50], ["Dreads", 120], ["Braid", 90], ["Undercut", 70], ["Wavy", 90], ["Emo fringe", 60]],
+  face: [["Smile", 0], ["Grin", 0], ["Cool", 20], ["Wow", 20], ["Wink", 30], ["Tongue", 30], ["Angry", 30], ["Sleepy", 30], ["Love", 60], ["Sad", 20]],
+  hat: [["None", 0], ["Cap", 30], ["Beanie", 30], ["Top hat", 80], ["Crown", 150], ["Wizard", 120], ["Cowboy", 100], ["Headphones", 60], ["Halo", 200], ["Horns", 90], ["Bandana", 40], ["Pirate", 120], ["Chef", 70], ["Santa", 60], ["Flower crown", 90], ["Cat ears", 80], ["Bunny ears", 80], ["Helmet", 110], ["Viking", 130], ["Party hat", 40], ["Graduation", 100]],
+  fa: [["None", 0], ["Glasses", 20], ["Shades", 40], ["Monocle", 60], ["Mustache", 40], ["Mask", 50]],
+  neck: [["None", 0], ["Scarf", 40], ["Bowtie", 40], ["Chain", 80], ["Medal", 60]],
+  back: [["None", 0], ["Cape", 80], ["Backpack", 50], ["Wings", 200], ["Jetpack", 150]],
+  hand: [["None", 0], ["Sword", 80], ["Wand", 80], ["Book", 40], ["Torch", 60], ["Balloon", 50]],
+  top: [["Plain", 0], ["Stripes", 0], ["Hoodie", 40], ["Jersey", 40], ["Star", 30], ["Checker", 40], ["Suit", 100], ["Armor", 150], ["Lab coat", 90], ["Overalls", 60]],
+  pants: [["Plain", 0], ["Shorts", 0], ["Side stripe", 30], ["Cargo", 40], ["Skirt", 40], ["Ripped", 50]],
+  shoe: [["Sneakers", 0], ["Boots", 40], ["Bare", 0], ["Sandals", 20]],
+  fx: [["None", 0], ["Sparkles", 100], ["Hearts", 100], ["Snow", 100], ["Music", 100], ["Bubbles", 100], ["Leaves", 100], ["Stars", 120]],
+  emote: [["Idle", 0], ["Wave", 0], ["Dance", 50], ["Flex", 50], ["Spin", 80], ["Jump", 40], ["Salute", 40], ["Cheer", 60], ["Bow", 40]],
+  bd: [["Sky", 0], ["Sunset", 0], ["Night", 30], ["Forest", 30], ["Candy", 40], ["Space", 60], ["Mint", 0], ["Plain", 0], ["Sunrise", 30], ["Ocean", 40], ["Desert", 40], ["Neon", 70]],
+  paint: [["None", 0], ["Freckles", 30], ["Blush", 30], ["Scar", 40], ["Star", 50], ["War paint", 60]],
+  aura: [["None", 0], ["Gold", 120], ["Sky", 100], ["Pink", 100], ["Mint", 100], ["Violet", 120], ["Fire", 150]],
+  pet: [["None", 0], ["Cat", 80], ["Dog", 80], ["Fox", 100], ["Bunny", 90], ["Panda", 120], ["Dragon", 300], ["Unicorn", 300], ["Robot", 200], ["Chick", 60]],
+};
+const AIF: any = { hair: "hair", face: "face", hat: "hat", fa: "fa", neck: "neck", back: "back", hand: "hand", top: "tp", pants: "pp", shoe: "shoe", fx: "fx", emote: "emote", bd: "bd", paint: "paint", aura: "aura", pet: "pet" };
+const AURAC = ["", "#FFD84D", "#7CC7FF", "#FF8FB8", "#7CF0C8", "#A07CFF", "#FF7043"], PETE = ["", "🐱", "🐶", "🦊", "🐰", "🐼", "🐲", "🦄", "🤖", "🐥"];
+const BDG = [["#CFE8FF", "#EAF5FF"], ["#FF9E7A", "#FFE5B4"], ["#1B2150", "#4A4FA8"], ["#2E7D32", "#B6E2B8"], ["#F8BBD0", "#FFE9F4"], ["#0B0D3A", "#4A3C9A"], ["#9CEBD8", "#E6FFF8"], ["#ECEFF1", "#ECEFF1"], ["#FFD1A1", "#FFF3C4"], ["#4FC3F7", "#E1F5FE"], ["#F4C27A", "#FDE9C9"], ["#0D0221", "#A239CA"]];
+const has = (av: any, cat: string, i: number) => { const p = AI[cat][i][1]; if (!p) return true; const o = av.own || []; return o.includes(cat + i) || (cat === "hat" && ((i === 1 && o.includes("acc2")) || (i === 4 && o.includes("acc3")))) || (cat === "fa" && i === 1 && o.includes("acc1")) || ((cat === "hair" || cat === "face") && o.includes(cat + i)); };
+const aget = (a: any) => { const sk = SKIN[a.skin ?? 1]; return { head: a.head || sk, torso: a.torso || sk, la: a.la || sk, ra: a.ra || sk, ll: a.ll || sk, rl: a.rl || sk, top: a.top || SHIRT[a.shirt ?? 0], tp: a.tp ?? 0, pants: a.pants || "#37474F", pp: a.pp ?? 0, shoeC: a.shoeC || "#ECEFF1", shoe: a.shoe ?? 0, hair: a.hair ?? 1, hairH: a.hairH || HAIRC[a.hairC ?? 1], face: a.face ?? 0, hat: a.hat ?? (a.acc === 2 ? 1 : a.acc === 3 ? 4 : 0), hatC: a.hatC || "#FF6B2B", fa: a.fa ?? (a.acc === 1 ? 1 : 0), neck: a.neck || 0, neckC: a.neckC || "#E53935", back: a.back || 0, backC: a.backC || "#C62828", hand: a.hand || 0, fx: a.fx || 0, emote: a.emote || 0, bd: a.bd ?? 0, w: a.sw || 1, h: a.ht || 1, hs: a.hs || 1, eyeC: a.eyeC || "#2B1B12", paint: a.paint || 0, paintC: a.paintC || "#E57373", aura: a.aura || 0, pet: a.pet || 0 }; };
+const shade = (hex: string, f: number) => { const n = parseInt(hex.slice(1), 16) || 0, c = (v: number) => Math.max(0, Math.min(255, Math.round(v * f))).toString(16).padStart(2, "0"); return "#" + c(n >> 16) + c((n >> 8) & 255) + c(n & 255); };
+const FXG = ["", "✨", "💗", "❄️", "🎵", "🫧", "🍃", "⭐"];
+function FxLayer({ k, w, h, anim }: any) {
+  const items = [0, 1, 2, 3, 4]; if (!k) return null;
+  return <>{items.map((i) => <FxItem key={i} g={FXG[k]} x={(0.1 + rn(i, 5) * 0.8) * w} h={h} dur={2600 + i * 500} delay={i * 450} anim={anim} i={i} />)}</>;
+}
+function FxItem({ g, x, h, dur, delay, anim, i }: any) {
+  const v = useLoop(dur, delay);
+  return <Animated.Text pointerEvents="none" style={{ position: "absolute", left: x, top: anim ? h * 0.75 : h * (0.15 + 0.15 * i), fontSize: Math.max(10, h * 0.07), opacity: anim ? v.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 1, 0] }) : 0.9, transform: anim ? [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -h * 0.6] }) }] : [] }}>{g}</Animated.Text>;
+}
+function AuraGlow({ c, w, h }: any) { const v = useLoop(2400); return <Animated.View pointerEvents="none" style={{ position: "absolute", left: w * 0.05, top: h * 0.1, width: w * 0.9, height: h * 0.8, borderRadius: w, backgroundColor: c, opacity: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.16, 0.4, 0.16] }), ...(Platform.OS === "web" ? ({ boxShadow: `0 0 ${h * 0.18}px ${c}` } as any) : {}) }} />; }
+function PetBob({ e, w, h }: any) { return <Bob x={w * 0.66} y={h * 0.8} amp={5} dur={900}><Text style={{ fontSize: h * 0.13 }}>{e}</Text></Bob>; }
+function Avatar({ av, size = 96, full, anim, ring }: any) {
+  const { rm } = useC(); const A: any = aget(av || {}), S = size, t = useRef(new Animated.Value(0)).current, e = A.emote;
+  useEffect(() => { if (!anim || rm) return; const d = [1700, 650, 420, 800, 1000, 420, 1200, 480, 1400][e] || 1700; const l = Animated.loop(Animated.sequence([Animated.timing(t, { toValue: 1, duration: d, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }), Animated.timing(t, { toValue: 0, duration: d, easing: Easing.inOut(Easing.sin), useNativeDriver: ND })])); l.start(); return () => l.stop(); }, [anim, rm, e]);
+  const hsz = 30 * A.hs, hy = 14, ty = hy + hsz + 1, tw = 36 * A.w, th = 40, aw = 12 * A.w, armH = 36 * (0.55 + 0.45 * A.h), legH = 40 * A.h, lw = 17 * A.w, cx = 50, ly = ty + th + 1, Hd = ly + legH + 7, hx = cx - hsz / 2, u = hsz / 30;
+  const k = full ? S / Hd : S / 74, cw = full ? (S * 100) / Hd : S, offX = full ? 0 : S / 2 - 50 * k, offY = full ? 0 : -(hy - 10) * k;
+  const R = (x: number, y: number, w: number, h: number, c: string, o: any = {}) => <View pointerEvents="none" style={{ position: "absolute", left: x * k, top: y * k, width: w * k, height: h * k, backgroundColor: c, ...o }} />;
+  const rr = (v: number) => v * k, T3 = (x: number, y: number, w: number, h: number, c: string, o: any = {}) => <View pointerEvents="none" style={{ position: "absolute", left: x * k, top: y * k, width: 0, height: 0, borderLeftWidth: (w / 2) * k, borderRightWidth: (w / 2) * k, borderBottomWidth: h * k, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: c, ...o }} />;
+  const Tt = (x: number, y: number, s: number, ch: string, c = "#fff") => <Text pointerEvents="none" style={{ position: "absolute", left: x * k, top: y * k, fontSize: s * k, color: c, fontWeight: "900" }}>{ch}</Text>;
+  const ink = "#2B1B12", hh = A.hairH, ip = (a: string, b: string) => t.interpolate({ inputRange: [0, 1], outputRange: [a, b] }), ipn = (a: number, b: number) => t.interpolate({ inputRange: [0, 1], outputRange: [a, b] });
+  const ANG = [[["-2deg", "4deg"], ["2deg", "-4deg"]], [["3deg", "-3deg"], ["-140deg", "-175deg"]], [["150deg", "30deg"], ["-30deg", "-150deg"]], [["95deg", "80deg"], ["-95deg", "-80deg"]], [["-2deg", "4deg"], ["2deg", "-4deg"]], [["10deg", "-5deg"], ["-10deg", "5deg"]], [["-2deg", "2deg"], ["-155deg", "-150deg"]], [["170deg", "160deg"], ["-170deg", "-160deg"]], [["-2deg", "2deg"], ["2deg", "-2deg"]]][e];
+  const body = { translateY: ipn(0, [-1.2, -1, -4, -1.5, -1.2, -9, -1, -7, -1][e] * k), rotate: e === 2 ? ip("-4deg", "4deg") : e === 8 ? ip("0deg", "16deg") : "0deg", scaleX: e === 4 ? ipn(1, -1) : 1 };
+  const longTop = A.tp === 2 || A.tp === 6 || A.tp === 8, sleeveH = longTop ? armH : armH * 0.5, tc = A.top;
+  const hairCap = [1, 2, 3, 4, 7, 8, 10, 11, 12, 13, 14, 16, 17].includes(A.hair);
+  const arm = (side: number) => { const x = side ? cx + tw / 2 + 1 : cx - tw / 2 - aw - 1, col = side ? A.ra : A.la, ang = ANG[side];
+    return (<Animated.View pointerEvents="none" style={{ position: "absolute", left: x * k, top: (ty - armH) * k, width: aw * k, height: 2 * armH * k, transform: [{ rotate: ip(ang[0], ang[1]) }] }}>
+      <View style={{ position: "absolute", left: 0, top: armH * k, width: aw * k, height: armH * k, backgroundColor: col, borderRadius: rr(3) }} /><View style={{ position: "absolute", left: 0, top: armH * k, width: aw * k, height: sleeveH * k, backgroundColor: tc, borderTopLeftRadius: rr(3), borderTopRightRadius: rr(3) }} />
+      {A.tp === 3 && <View style={{ position: "absolute", left: 0, top: (armH + sleeveH * 0.55) * k, width: aw * k, height: 2.5 * k, backgroundColor: "rgba(255,255,255,.8)" }} />}
+      {side === 1 && A.hand === 1 && <><View style={{ position: "absolute", left: (aw / 2 - 2) * k, top: (2 * armH - 36) * k, width: 4 * k, height: 32 * k, backgroundColor: "#CFD8DC", borderRadius: rr(2) }} /><View style={{ position: "absolute", left: (aw / 2 - 7) * k, top: (2 * armH - 5) * k, width: 14 * k, height: 3 * k, backgroundColor: "#8D6E63" }} /></>}
+      {side === 1 && A.hand === 2 && <><View style={{ position: "absolute", left: (aw / 2 - 1) * k, top: (2 * armH - 26) * k, width: 2 * k, height: 28 * k, backgroundColor: "#5D4037" }} /><Text style={{ position: "absolute", left: (aw / 2 - 7) * k, top: (2 * armH - 40) * k, fontSize: 14 * k }}>✨</Text></>}
+      {side === 1 && A.hand === 3 && <><View style={{ position: "absolute", left: (aw / 2 - 8) * k, top: (2 * armH - 6) * k, width: 16 * k, height: 12 * k, backgroundColor: "#C62828", borderRadius: rr(2) }} /><View style={{ position: "absolute", left: (aw / 2 - 6) * k, top: (2 * armH - 4) * k, width: 12 * k, height: 8 * k, backgroundColor: "#FFF8E1" }} /></>}
+      {side === 1 && A.hand === 4 && <><View style={{ position: "absolute", left: (aw / 2 - 1.5) * k, top: (2 * armH - 20) * k, width: 3 * k, height: 24 * k, backgroundColor: "#6D4C41" }} /><Text style={{ position: "absolute", left: (aw / 2 - 8) * k, top: (2 * armH - 38) * k, fontSize: 16 * k }}>🔥</Text></>}
+      {side === 1 && A.hand === 5 && <><View style={{ position: "absolute", left: (aw / 2 - 0.5) * k, top: (2 * armH - 40) * k, width: 1 * k, height: 42 * k, backgroundColor: "#999" }} /><View style={{ position: "absolute", left: (aw / 2 - 9) * k, top: (2 * armH - 62) * k, width: 18 * k, height: 23 * k, backgroundColor: "#E91E63", borderRadius: rr(10) }} /></>}
+    </Animated.View>); };
+  const leg = (side: number) => { const x = side ? cx + 0.5 : cx - lw - 0.5, col = side ? A.rl : A.ll, pc = A.pants, sh = A.pp === 1 ? legH * 0.45 : A.pp === 4 ? 0 : legH, sy = ly + legH;
+    return (<>{R(x, ly, lw, legH, col, { borderRadius: rr(3) })}{R(x, ly, lw, sh, pc, { borderTopLeftRadius: rr(3), borderTopRightRadius: rr(3) })}
+      {A.pp === 2 && R(side ? x + lw - 3 : x, ly, 3, legH, "rgba(255,255,255,.7)")}{A.pp === 3 && R(x + 3, ly + legH * 0.3, lw - 6, 7, shade(pc, 0.75), { borderRadius: rr(1) })}{A.pp === 5 && <>{R(x + 3, ly + legH * 0.32, lw - 6, 6, col, { borderRadius: rr(2) })}{R(x + 2, ly + legH * 0.62, lw - 4, 3, "rgba(255,255,255,.35)")}</>}
+      {A.shoe === 0 && <>{R(x - 1, sy - 8, lw + 2, 8, A.shoeC, { borderRadius: rr(3) })}{R(x - 1, sy - 2.5, lw + 2, 2.5, "#fff", { borderRadius: rr(1) })}</>}
+      {A.shoe === 1 && R(x - 1, sy - 16, lw + 2, 16, A.shoeC, { borderRadius: rr(3), borderBottomWidth: 3 * k, borderBottomColor: shade(A.shoeC, 0.6) })}
+      {A.shoe === 3 && <>{R(x - 0.5, sy - 2, lw + 1, 2, A.shoeC)}{R(x, sy - 7, lw, 1.5, A.shoeC)}{R(x, sy - 4, lw, 1.5, A.shoeC)}</>}</>); };
+  const eyes = (c = A.eyeC, w = 4, h = 5) => (<>{R(hx + 7 * u, hy + 11 * u, w * u, h * u, c, { borderRadius: rr(2) })}{R(hx + hsz - 7 * u - w * u, hy + 11 * u, w * u, h * u, c, { borderRadius: rr(2) })}</>);
+  const smile = (w = 11, up = false) => R(hx + (30 - w) * u / 2, hy + (up ? 21 : 18) * u, w * u, 5 * u, "transparent", up ? { borderTopWidth: Math.max(1.4, 1.6 * u * k), borderTopLeftRadius: rr(8), borderTopRightRadius: rr(8), borderColor: ink } : { borderBottomWidth: Math.max(1.4, 1.6 * u * k), borderBottomLeftRadius: rr(8), borderBottomRightRadius: rr(8), borderColor: ink });
+  const FACE = [<>{eyes()}{smile()}</>, <>{eyes()}{R(hx + 8 * u, hy + 18 * u, 14 * u, 7 * u, "#fff", { borderBottomLeftRadius: rr(8 * u), borderBottomRightRadius: rr(8 * u), borderWidth: Math.max(1, u * k), borderColor: ink })}</>,
+    <>{eyes(A.eyeC, 4, 2.5)}{R(hx + 6 * u, hy + 8.5 * u, 6 * u, 1.2 * u, ink)}{R(hx + hsz - 12 * u, hy + 8.5 * u, 6 * u, 1.2 * u, ink)}{R(hx + 11 * u, hy + 20 * u, 9 * u, 1.8 * u, ink, { transform: [{ rotate: "-8deg" }], borderRadius: rr(2) })}</>,
+    <>{eyes(A.eyeC, 5, 6)}{R(hx + 12.5 * u, hy + 19 * u, 5 * u, 6 * u, ink, { borderRadius: rr(6) })}</>, <>{R(hx + 7 * u, hy + 11 * u, 4 * u, 5 * u, ink, { borderRadius: rr(2) })}{R(hx + hsz - 11 * u, hy + 13 * u, 5 * u, 1.5 * u, ink)}{smile()}</>,
+    <>{eyes()}{R(hx + 8 * u, hy + 18 * u, 14 * u, 6 * u, "#fff", { borderBottomLeftRadius: rr(8 * u), borderBottomRightRadius: rr(8 * u), borderWidth: Math.max(1, u * k), borderColor: ink })}{R(hx + 12 * u, hy + 22 * u, 6 * u, 5 * u, "#FF6F91", { borderBottomLeftRadius: rr(4 * u), borderBottomRightRadius: rr(4 * u) })}</>,
+    <>{eyes()}{R(hx + 5 * u, hy + 7 * u, 8 * u, 1.6 * u, ink, { transform: [{ rotate: "18deg" }] })}{R(hx + hsz - 13 * u, hy + 7 * u, 8 * u, 1.6 * u, ink, { transform: [{ rotate: "-18deg" }] })}{smile(10, true)}</>,
+    <>{eyes(A.eyeC, 5, 1.4)}{R(hx + 12 * u, hy + 19 * u, 6 * u, 6 * u, ink, { borderRadius: rr(6), opacity: 0.8 })}</>, <>{Tt(hx + 4 * u, hy + 8 * u, 8 * u, "❤️")}{Tt(hx + hsz - 12 * u, hy + 8 * u, 8 * u, "❤️")}{smile()}</>, <>{eyes()}{smile(10, true)}</>][A.face] || null;
+  const pc = A.paintC, PAINT = [null, <>{[[6, 15], [9, 17], [7, 19], [21, 15], [19, 17], [22, 19]].map(([x, y], i) => <React.Fragment key={i}>{R(hx + x * u, hy + y * u, 1.6 * u, 1.6 * u, pc, { borderRadius: rr(2) })}</React.Fragment>)}</>, <>{R(hx + 3 * u, hy + 16 * u, 7 * u, 4 * u, pc, { borderRadius: rr(6 * u), opacity: 0.55 })}{R(hx + hsz - 10 * u, hy + 16 * u, 7 * u, 4 * u, pc, { borderRadius: rr(6 * u), opacity: 0.55 })}</>, R(hx + 7 * u, hy + 4 * u, 1.6 * u, 16 * u, pc, { transform: [{ rotate: "22deg" }] }), Tt(hx + 3 * u, hy + 14 * u, 7 * u, "★", pc), <>{[0, 1].map((i) => <React.Fragment key={i}>{R(hx + 4 * u, hy + 16 * u + i * 2.6 * u, 9 * u, 1.4 * u, pc)}{R(hx + hsz - 13 * u, hy + 16 * u + i * 2.6 * u, 9 * u, 1.4 * u, pc)}</React.Fragment>)}</>][A.paint] || null;
+  return (
+    <View style={{ width: cw, height: S, borderRadius: full ? 22 : S / 2, overflow: "hidden", ...(ring ? { borderWidth: Math.max(2, S * 0.06), borderColor: ring } : {}), ...gr(BDG[A.bd][0], BDG[A.bd][1]) }}>
+      {A.aura > 0 && <AuraGlow c={AURAC[A.aura]} w={cw} h={S} />}
+      <Animated.View pointerEvents="none" style={{ position: "absolute", left: offX, top: offY, width: 100 * k, height: Hd * k, transform: [{ translateY: body.translateY }, { rotate: body.rotate as any }, { scaleX: body.scaleX as any }] }}>
+        {A.back === 1 && R(cx - tw / 2 - 2, ty + 1, tw + 4, th + legH * 0.75, A.backC, { borderBottomLeftRadius: rr(8), borderBottomRightRadius: rr(8), borderTopLeftRadius: rr(3), borderTopRightRadius: rr(3) })}
+        {A.back === 2 && R(cx - tw / 2 - 5, ty + 3, tw + 10, th * 0.8, A.backC, { borderRadius: rr(6) })}
+        {A.back === 3 && <>{R(cx - tw / 2 - 20, ty - 6, 22, 36, "#fff", { borderTopLeftRadius: rr(22), borderBottomLeftRadius: rr(6), borderBottomRightRadius: rr(14), borderWidth: 1, borderColor: "#CFD8DC", transform: [{ rotate: "-14deg" }] })}{R(cx + tw / 2 - 2, ty - 6, 22, 36, "#fff", { borderTopRightRadius: rr(22), borderBottomRightRadius: rr(6), borderBottomLeftRadius: rr(14), borderWidth: 1, borderColor: "#CFD8DC", transform: [{ rotate: "14deg" }] })}</>}
+        {A.back === 4 && <>{R(cx - tw / 2 - 6, ty + 4, 8, 26, "#8D99A6", { borderRadius: rr(4) })}{R(cx + tw / 2 - 2, ty + 4, 8, 26, "#8D99A6", { borderRadius: rr(4) })}{Tt(cx - tw / 2 - 6, ty + 26, 9, "🔥")}{Tt(cx + tw / 2 - 2, ty + 26, 9, "🔥")}</>}
+        {leg(0)}{leg(1)}{A.pp === 4 && R(cx - lw - 3, ly - 1, 2 * lw + 6, legH * 0.4, A.pants, { borderBottomLeftRadius: rr(7), borderBottomRightRadius: rr(7) })}
+        {R(cx - tw / 2, ty, tw, th, A.torso, { borderRadius: rr(3) })}{R(cx - tw / 2, ty, tw, th, tc, { borderRadius: rr(3) })}
+        {A.tp === 1 && [8, 18, 28].map((y) => <React.Fragment key={y}>{R(cx - tw / 2, ty + y, tw, 4, "rgba(255,255,255,.55)")}</React.Fragment>)}
+        {A.tp === 2 && <>{R(cx - 10, ty - 3, 20, 8, tc, { borderRadius: rr(6) })}{R(cx - 10, ty + 26, 20, 10, "rgba(0,0,0,.18)", { borderRadius: rr(3) })}{R(cx - 4.5, ty + 4, 1.3, 10, "#fff")}{R(cx + 3.2, ty + 4, 1.3, 10, "#fff")}</>}
+        {A.tp === 3 && <>{Tt(cx - 6, ty + 6, 24, "7")}{R(cx - tw / 2, ty + th - 5, tw, 3, "rgba(255,255,255,.8)")}</>}
+        {A.tp === 4 && Tt(cx - 9, ty + 9, 20, "⭐")}
+        {A.tp === 5 && [0, 1, 2, 3].flatMap((r) => [0, 1, 2].map((c) => (r + c) % 2 ? <React.Fragment key={r + "-" + c}>{R(cx - tw / 2 + (c * tw) / 3, ty + (r * th) / 4, tw / 3, th / 4, "rgba(255,255,255,.3)")}</React.Fragment> : null))}
+        {A.tp === 6 && <>{R(cx - 5.5, ty, 11, th * 0.7, "#fff", { borderBottomLeftRadius: rr(5), borderBottomRightRadius: rr(5) })}{R(cx - 1.8, ty + 3, 3.6, 22, "#C62828", { borderRadius: rr(1) })}{R(cx - tw / 2, ty, tw * 0.3, th * 0.8, shade(tc, 0.8), { borderTopLeftRadius: rr(3) })}{R(cx + tw / 2 - tw * 0.3, ty, tw * 0.3, th * 0.8, shade(tc, 0.8), { borderTopRightRadius: rr(3) })}</>}
+        {A.tp === 7 && <>{R(cx - 0.8, ty, 1.6, th, "rgba(0,0,0,.25)")}{[[cx - 10, ty + 6], [cx + 6, ty + 6], [cx - 10, ty + 28], [cx + 6, ty + 28]].map(([x, y], i) => <React.Fragment key={i}>{R(x, y, 3.4, 3.4, "rgba(255,255,255,.7)", { borderRadius: rr(4) })}</React.Fragment>)}{R(cx - tw / 2, ty + th - 6, tw, 4, "rgba(0,0,0,.2)")}</>}
+        {A.tp === 8 && <>{R(cx - tw / 2, ty, tw * 0.4, th, "#fff", { borderTopLeftRadius: rr(3) })}{R(cx + tw / 2 - tw * 0.4, ty, tw * 0.4, th, "#fff", { borderTopRightRadius: rr(3) })}{R(cx - tw / 2 + 2, ty + 26, 9, 9, "rgba(0,0,0,.08)", { borderRadius: rr(1) })}{R(cx + tw / 2 - tw * 0.4 - 0.5, ty, 1, th, "rgba(0,0,0,.15)")}</>}
+        {A.tp === 9 && <>{R(cx - tw / 2 + 3, ty + 15, tw - 6, th - 15, "#3F6FB5", { borderRadius: rr(2) })}{[0, 1].map((i) => <React.Fragment key={i}>{R(i ? cx + tw / 2 - 9 : cx - tw / 2 + 5, ty, 4, 17, "#3F6FB5")}{R(i ? cx + tw / 2 - 9.5 : cx - tw / 2 + 4.5, ty + 14, 5, 5, "#FFC107", { borderRadius: rr(5) })}</React.Fragment>)}{R(cx - 6, ty + 25, 12, 8, "rgba(0,0,0,.2)", { borderRadius: rr(2) })}</>}
+        {arm(0)}{arm(1)}
+        {A.neck === 1 && <>{R(cx - tw / 2 - 1, ty - 3, tw + 2, 7, A.neckC, { borderRadius: rr(3) })}{R(cx + 4, ty + 2, 7, 18, A.neckC, { borderRadius: rr(2) })}</>}
+        {A.neck === 2 && <>{R(cx - 9, ty - 1, 7, 7, A.neckC, { transform: [{ rotate: "45deg" }] })}{R(cx + 2, ty - 1, 7, 7, A.neckC, { transform: [{ rotate: "45deg" }] })}{R(cx - 2.5, ty, 5, 5, shade(A.neckC, 0.7), { borderRadius: rr(2) })}</>}
+        {A.neck === 3 && [-3, -2, -1, 0, 1, 2, 3].map((i) => <React.Fragment key={i}>{R(cx + i * 4.2, ty + 1 + i * i * 0.5, 3, 3, "#FFC107", { borderRadius: rr(3) })}</React.Fragment>)}
+        {A.neck === 4 && <>{R(cx - 2, ty + 1, 4, 10, A.neckC)}{R(cx - 4.5, ty + 10, 9, 9, "#FFC107", { borderRadius: rr(9), borderWidth: Math.max(1, k), borderColor: "#B8860B" })}</>}
+        {A.hair === 2 && R(hx - 2 * u, hy + 2 * u, hsz + 4 * u, hsz * 1.15, hh, { borderRadius: rr(9 * u) })}{A.hair === 8 && R(hx - 2 * u, hy + 3 * u, hsz + 4 * u, hsz * 0.85, hh, { borderRadius: rr(9 * u) })}
+        {A.hair === 6 && R(hx - 9 * u, hy - 9 * u, hsz + 18 * u, hsz + 14 * u, hh, { borderRadius: rr(40 * u) })}{A.hair === 7 && R(hx + hsz - 3 * u, hy + 5 * u, 8 * u, 22 * u, hh, { borderRadius: rr(5 * u), transform: [{ rotate: "-14deg" }] })}
+        {A.hair === 13 && [0, 1, 2, 3, 4, 5].map((i) => <React.Fragment key={i}>{R(hx - 3 * u + i * 6 * u, hy + 4 * u, 4 * u, 24 * u + (i % 2) * 6 * u, hh, { borderRadius: rr(3 * u) })}</React.Fragment>)}
+        {A.hair === 14 && [0, 1, 2].map((i) => <React.Fragment key={i}>{R(hx + hsz - 1 * u + i * 0.6 * u, hy + 9 * u + i * 7 * u, 7 * u, 7 * u, hh, { borderRadius: rr(7 * u) })}</React.Fragment>)}
+        {A.hair === 16 && <>{R(hx - 4 * u, hy + 2 * u, hsz + 8 * u, hsz * 1.25, hh, { borderRadius: rr(12 * u) })}{R(hx - 6 * u, hy + 18 * u, 8 * u, 14 * u, hh, { borderRadius: rr(8 * u) })}{R(hx + hsz - 2 * u, hy + 18 * u, 8 * u, 14 * u, hh, { borderRadius: rr(8 * u) })}</>}
+        {R(hx, hy, hsz, hsz, A.head, { borderRadius: rr(8 * u) })}{R(hx - 1.5 * u, hy + 12 * u, 2.5 * u, 5 * u, A.head, { borderRadius: rr(2) })}{R(hx + hsz - 1 * u, hy + 12 * u, 2.5 * u, 5 * u, A.head, { borderRadius: rr(2) })}
+        {FACE}{PAINT}
+        {hairCap && R(hx - 1 * u, hy - 3 * u, hsz + 2 * u, (A.hair === 8 ? 14 : 11) * u, hh, { borderTopLeftRadius: rr(12 * u), borderTopRightRadius: rr(12 * u) })}
+        {A.hair === 9 && R(hx + u, hy - 1 * u, hsz - 2 * u, 6 * u, hh, { borderTopLeftRadius: rr(10 * u), borderTopRightRadius: rr(10 * u), opacity: 0.85 })}
+        {A.hair === 12 && R(hx - 1 * u, hy + 2 * u, 14 * u, 8 * u, hh, { borderBottomRightRadius: rr(10 * u), borderTopLeftRadius: rr(4 * u) })}
+        {A.hair === 15 && <>{R(hx + 3 * u, hy - 5 * u, hsz - 6 * u, 10 * u, hh, { borderTopLeftRadius: rr(8 * u), borderTopRightRadius: rr(8 * u) })}{R(hx, hy + 1 * u, hsz, 5 * u, hh, { opacity: 0.4 })}</>}
+        {A.hair === 17 && R(hx - 1 * u, hy - 2 * u, hsz * 0.8, 16 * u, hh, { borderBottomRightRadius: rr(14 * u), borderTopLeftRadius: rr(8 * u) })}
+        {A.hair === 6 && R(hx + 2 * u, hy - 2 * u, hsz - 4 * u, 8 * u, hh, { borderTopLeftRadius: rr(12 * u), borderTopRightRadius: rr(12 * u) })}
+        {A.hair === 3 && [-1, 0, 1].map((i) => <React.Fragment key={i}>{R(cx - 4 * u + i * 9 * u, hy - 8 * u, 8 * u, 8 * u, hh, { transform: [{ rotate: "45deg" }] })}</React.Fragment>)}
+        {A.hair === 4 && R(cx - 6 * u, hy - 11 * u, 12 * u, 12 * u, hh, { borderRadius: rr(12 * u) })}{A.hair === 5 && <>{R(cx - 3 * u, hy - 10 * u, 6 * u, 15 * u, hh, { borderRadius: rr(3 * u) })}{R(cx - 3 * u, hy + 3 * u, 6 * u, 6 * u, hh)}</>}
+        {A.hair === 10 && [0, 1, 2, 3, 4].map((i) => <React.Fragment key={i}>{R(hx - 2 * u + i * 7 * u, hy - 8 * u, 9 * u, 9 * u, hh, { borderRadius: rr(9 * u) })}</React.Fragment>)}
+        {A.hair === 11 && <>{R(hx - 8 * u, hy + 10 * u, 10 * u, 10 * u, hh, { borderRadius: rr(10 * u) })}{R(hx + hsz - 2 * u, hy + 10 * u, 10 * u, 10 * u, hh, { borderRadius: rr(10 * u) })}</>}
+        {A.fa === 1 && <>{[5, 17].map((x) => <React.Fragment key={x}>{R(hx + x * u, hy + 9 * u, 9 * u, 8 * u, "transparent", { borderWidth: Math.max(1.2, 1.5 * u * k), borderColor: "#222", borderRadius: rr(4 * u) })}</React.Fragment>)}{R(hx + 14 * u, hy + 12 * u, 2 * u, 1.3 * u, "#222")}</>}
+        {A.fa === 2 && <>{R(hx + 3 * u, hy + 9 * u, hsz - 6 * u, 7 * u, "#111", { borderRadius: rr(2 * u) })}{R(hx + 5 * u, hy + 10 * u, 5 * u, 1.5 * u, "rgba(255,255,255,.5)")}</>}
+        {A.fa === 3 && <>{R(hx + 17 * u, hy + 9 * u, 9 * u, 9 * u, "transparent", { borderWidth: Math.max(1.2, 1.5 * u * k), borderColor: "#C9A13B", borderRadius: rr(9 * u) })}{R(hx + 24 * u, hy + 18 * u, 1 * u, 10 * u, "#C9A13B")}</>}
+        {A.fa === 4 && R(cx - 8 * u, hy + 16 * u, 16 * u, 4 * u, hh, { borderRadius: rr(4 * u) })}
+        {A.fa === 5 && <>{R(hx, hy + 16 * u, hsz, 14 * u, "#ECEFF1", { borderBottomLeftRadius: rr(8 * u), borderBottomRightRadius: rr(8 * u) })}{R(hx + 4 * u, hy + 21 * u, hsz - 8 * u, 1 * u, "#B0BEC5")}</>}
+        {A.hat === 1 && <>{R(hx - 1 * u, hy - 4 * u, hsz + 2 * u, 11 * u, A.hatC, { borderTopLeftRadius: rr(13 * u), borderTopRightRadius: rr(13 * u) })}{R(hx + 2 * u, hy + 6 * u, hsz - 4 * u, 3 * u, shade(A.hatC, 0.7), { borderRadius: rr(2 * u) })}</>}
+        {A.hat === 2 && <>{R(hx - 1 * u, hy - 6 * u, hsz + 2 * u, 13 * u, A.hatC, { borderTopLeftRadius: rr(13 * u), borderTopRightRadius: rr(13 * u) })}{R(hx - 2 * u, hy + 3 * u, hsz + 4 * u, 4 * u, shade(A.hatC, 0.75), { borderRadius: rr(2 * u) })}{R(cx - 4 * u, hy - 11 * u, 8 * u, 8 * u, "#fff", { borderRadius: rr(8 * u) })}</>}
+        {A.hat === 3 && <>{R(hx + 3 * u, hy - 16 * u, hsz - 6 * u, 18 * u, "#222", { borderRadius: rr(2 * u) })}{R(hx + 3 * u, hy - 3 * u, hsz - 6 * u, 3 * u, A.hatC)}{R(hx - 5 * u, hy + 1 * u, hsz + 10 * u, 3 * u, "#222", { borderRadius: rr(2 * u) })}</>}
+        {A.hat === 4 && <>{R(hx + 3 * u, hy - 3 * u, hsz - 6 * u, 5 * u, "#F5B301", { borderRadius: rr(1) })}{[0, 1, 2].map((i) => <React.Fragment key={i}>{T3(hx + 3 * u + i * 8 * u, hy - 10 * u, 8 * u, 8 * u, "#F5B301")}</React.Fragment>)}</>}
+        {A.hat === 5 && <>{T3(hx + 2 * u, hy - 22 * u, hsz - 4 * u, 22 * u, A.hatC)}{R(hx - 6 * u, hy + 0 * u, hsz + 12 * u, 3 * u, A.hatC, { borderRadius: rr(2 * u) })}{Tt(cx - 3 * u, hy - 10 * u, 7 * u, "★", "#FFD84D")}</>}
+        {A.hat === 6 && <>{R(hx + 3 * u, hy - 9 * u, hsz - 6 * u, 11 * u, A.hatC, { borderTopLeftRadius: rr(5 * u), borderTopRightRadius: rr(5 * u) })}{R(hx - 8 * u, hy + 0 * u, hsz + 16 * u, 4 * u, A.hatC, { borderRadius: rr(4 * u) })}{R(hx + 3 * u, hy - 2 * u, hsz - 6 * u, 2 * u, shade(A.hatC, 0.6))}</>}
+        {A.hat === 7 && <>{R(hx, hy - 4 * u, hsz, 14 * u, "transparent", { borderTopWidth: 3 * u * k, borderColor: A.hatC, borderTopLeftRadius: rr(15 * u), borderTopRightRadius: rr(15 * u) })}{R(hx - 4 * u, hy + 10 * u, 6 * u, 11 * u, A.hatC, { borderRadius: rr(3 * u) })}{R(hx + hsz - 2 * u, hy + 10 * u, 6 * u, 11 * u, A.hatC, { borderRadius: rr(3 * u) })}</>}
+        {A.hat === 8 && R(cx - 11 * u, hy - 11 * u, 22 * u, 6 * u, "transparent", { borderWidth: 2 * u * k, borderColor: "#FFD84D", borderRadius: rr(12 * u) })}
+        {A.hat === 9 && <>{T3(hx - 1 * u, hy - 10 * u, 9 * u, 13 * u, A.hatC)}{T3(hx + hsz - 8 * u, hy - 10 * u, 9 * u, 13 * u, A.hatC)}</>}
+        {A.hat === 11 && <>{R(hx - 1 * u, hy - 6 * u, hsz + 2 * u, 10 * u, "#222", { borderTopLeftRadius: rr(14 * u), borderTopRightRadius: rr(14 * u) })}{R(hx - 6 * u, hy + 1 * u, hsz + 12 * u, 3 * u, "#222", { borderRadius: rr(2 * u) })}{R(hx - 1 * u, hy + 2 * u, hsz + 2 * u, 1.6 * u, A.hatC)}{Tt(cx - 3.5 * u, hy - 5 * u, 7 * u, "☠", "#fff")}</>}
+        {A.hat === 12 && <>{R(hx + 1 * u, hy - 13 * u, hsz - 2 * u, 14 * u, A.hatC, { borderRadius: rr(8 * u) })}{[0, 1, 2].map((i) => <React.Fragment key={i}>{R(hx + 1 * u + i * 8 * u, hy - 17 * u, 10 * u, 10 * u, A.hatC, { borderRadius: rr(10 * u) })}</React.Fragment>)}{R(hx - 0.5 * u, hy - 1 * u, hsz + 1 * u, 5 * u, shade(A.hatC, 0.9), { borderRadius: rr(2 * u), borderWidth: 1, borderColor: "rgba(0,0,0,.08)" })}</>}
+        {A.hat === 13 && <>{R(hx - 1 * u, hy - 3 * u, hsz + 2 * u, 9 * u, A.hatC, { borderTopLeftRadius: rr(12 * u), borderTopRightRadius: rr(12 * u) })}{T3(hx + 3 * u, hy - 18 * u, hsz - 6 * u, 16 * u, A.hatC)}{R(hx - 2 * u, hy + 3 * u, hsz + 4 * u, 4 * u, "#fff", { borderRadius: rr(3 * u) })}{R(cx - 3.5 * u, hy - 21 * u, 7 * u, 7 * u, "#fff", { borderRadius: rr(7 * u) })}</>}
+        {A.hat === 14 && <>{R(hx, hy - 1 * u, hsz, 3 * u, "#4CAF50", { borderRadius: rr(3 * u) })}{["#F48FB1", "#FFEB3B", "#fff", "#FFB74D", "#CE93D8"].map((c, i) => <React.Fragment key={i}>{R(hx + 1 * u + i * 6 * u, hy - 5 * u, 6 * u, 6 * u, c, { borderRadius: rr(6 * u) })}</React.Fragment>)}</>}
+        {A.hat === 15 && <>{T3(hx - 1 * u, hy - 11 * u, 11 * u, 14 * u, A.hatC)}{T3(hx + hsz - 10 * u, hy - 11 * u, 11 * u, 14 * u, A.hatC)}{T3(hx + 1.5 * u, hy - 6 * u, 6 * u, 8 * u, "#FFB3C7")}{T3(hx + hsz - 7.5 * u, hy - 6 * u, 6 * u, 8 * u, "#FFB3C7")}</>}
+        {A.hat === 16 && <>{[0, 1].map((i) => <React.Fragment key={i}>{R(i ? hx + hsz - 12 * u : hx + 5 * u, hy - 20 * u, 7 * u, 22 * u, A.hatC, { borderRadius: rr(7 * u) })}{R(i ? hx + hsz - 10.5 * u : hx + 6.5 * u, hy - 17 * u, 4 * u, 15 * u, "#FFB3C7", { borderRadius: rr(4 * u) })}</React.Fragment>)}</>}
+        {A.hat === 17 && <>{R(hx - 2 * u, hy - 7 * u, hsz + 4 * u, hsz * 0.95, A.hatC, { borderTopLeftRadius: rr(18 * u), borderTopRightRadius: rr(18 * u), borderBottomLeftRadius: rr(4 * u), borderBottomRightRadius: rr(4 * u) })}{R(hx + 2 * u, hy + 6 * u, hsz - 4 * u, 10 * u, "#263238", { borderRadius: rr(6 * u) })}{R(hx + 4 * u, hy + 7 * u, 8 * u, 2 * u, "rgba(255,255,255,.4)", { borderRadius: rr(2) })}</>}
+        {A.hat === 18 && <>{R(hx - 1 * u, hy - 5 * u, hsz + 2 * u, 11 * u, "#9E9E9E", { borderTopLeftRadius: rr(13 * u), borderTopRightRadius: rr(13 * u) })}{R(hx - 7 * u, hy - 12 * u, 5 * u, 14 * u, "#F5F5F5", { borderRadius: rr(4 * u), transform: [{ rotate: "-22deg" }] })}{R(hx + hsz + 2 * u, hy - 12 * u, 5 * u, 14 * u, "#F5F5F5", { borderRadius: rr(4 * u), transform: [{ rotate: "22deg" }] })}</>}
+        {A.hat === 19 && <>{T3(cx - 8 * u, hy - 20 * u, 16 * u, 20 * u, A.hatC)}{[4, 10, 15].map((y, i) => <React.Fragment key={i}>{R(cx - 2 * u + (i - 1) * 3 * u, hy - y * u, 2.4 * u, 2.4 * u, "#fff", { borderRadius: rr(3) })}</React.Fragment>)}{R(cx - 3 * u, hy - 23 * u, 6 * u, 6 * u, "#FFEB3B", { borderRadius: rr(6 * u) })}</>}
+        {A.hat === 20 && <>{R(hx + 2 * u, hy - 3 * u, hsz - 4 * u, 7 * u, "#222", { borderRadius: rr(2 * u) })}{R(hx - 5 * u, hy - 7 * u, hsz + 10 * u, 4 * u, "#222", { borderRadius: rr(1 * u) })}{R(hx + hsz + 2 * u, hy - 5 * u, 1.3 * u, 12 * u, "#FFC107")}{R(hx + hsz + 1 * u, hy + 6 * u, 3.4 * u, 3.4 * u, "#FFC107", { borderRadius: rr(3) })}</>}
+        {A.hat === 10 && <>{R(hx - 1 * u, hy - 2 * u, hsz + 2 * u, 7 * u, A.hatC, { borderTopLeftRadius: rr(10 * u), borderTopRightRadius: rr(10 * u) })}{R(hx + hsz - 2 * u, hy + 1 * u, 6 * u, 6 * u, A.hatC, { transform: [{ rotate: "30deg" }] })}</>}
+      </Animated.View>
+      {full && A.pet > 0 && <PetBob e={PETE[A.pet]} w={cw} h={S} />}
+      {(full || S >= 90) && <FxLayer k={A.fx} w={cw} h={S} anim={anim} />}
+    </View>
+  );
+}
+
+const pvFull = ["top", "pants", "shoe", "back", "hand", "fx", "emote", "aura", "pet"];
+function Tile({ on, locked, price, onPress, children, label }: any) {
+  const { P } = useC();
+  return (<Pressable onPress={onPress} style={{ width: "31%", flexGrow: 1, maxWidth: 130, alignItems: "center", gap: 4, padding: 6, borderRadius: 14, borderWidth: 2.5, borderColor: on ? P.pri : P.line, backgroundColor: on ? P.pri + "18" : P.card }}>{children}<Tx style={{ fontSize: 11, fontWeight: "700" }} numberOfLines={1}>{label}</Tx>{locked && <Tx style={{ fontSize: 10, color: P.goldD, fontWeight: "800" }}>🔒 {price} 🪙</Tx>}</Pressable>);
+}
+function ColorPick({ value, onChange }: any) {
+  const { P } = useC(); const [hx, setHx] = useState(value);
+  useEffect(() => setHx(value), [value]);
+  return (<View style={{ gap: 8 }}><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{PAL.map((c) => <Pressable key={c} onPress={() => onChange(c)} accessibilityLabel={c} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c, borderWidth: value.toLowerCase() === c.toLowerCase() ? 3 : 1, borderColor: value.toLowerCase() === c.toLowerCase() ? P.pri : P.line }} />)}</View>
+    <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: value, borderWidth: 1, borderColor: P.line }} /><TextInput value={hx} onChangeText={(v) => { setHx(v); if (/^#[0-9a-fA-F]{6}$/.test(v)) onChange(v); }} autoCapitalize="none" maxLength={7} placeholder="#RRGGBB" placeholderTextColor={P.mute} style={[inpS(P), { flex: 1, padding: 7, fontFamily: MONO }]} /><Btn sm c="vio" l="🎲" onPress={() => onChange(pk(PAL))} /></View></View>);
+}
+const STUDIO: [string, string][] = [["body", "🧍 Body"], ["face", "😀 Face"], ["hair", "💇 Hair"], ["hat", "🎩 Hats"], ["fa", "🕶️ Glasses"], ["paint", "🎭 Paint"], ["outfit", "👕 Outfit"], ["neck", "🧣 Neck"], ["back", "🦸 Back"], ["hand", "🗡️ Hand"], ["aura", "🌟 Aura"], ["pet", "🐾 Pet"], ["fx", "✨ Effects"], ["emote", "💃 Emotes"], ["bd", "🖼️ Backdrop"], ["looks", "🛍️ Looks"], ["saved", "💾 Outfits"]];
+const LOOKS: any[] = [
+  { n: "Wizard", e: "🧙", p: 300, v: { hat: 5, hatC: "#5B3FC4", back: 1, backC: "#4527A0", hand: 2, tp: 0, top: "#3F2A7A", pants: "#3F2A7A", pp: 0, hair: 2, hairH: "#E0E0E0", fa: 0, shoe: 1, shoeC: "#3F2A7A" } },
+  { n: "Knight", e: "🛡️", p: 350, v: { hat: 17, hatC: "#CFD8DC", tp: 7, top: "#90A4AE", pants: "#78909C", pp: 0, shoe: 1, shoeC: "#546E7A", hand: 1, back: 1, backC: "#B71C1C", hair: 0 } },
+  { n: "Astronaut", e: "🚀", p: 400, v: { hat: 17, hatC: "#ECEFF1", tp: 0, top: "#ECEFF1", pants: "#ECEFF1", pp: 0, shoe: 1, shoeC: "#90A4AE", back: 4, fx: 7, hair: 0, bd: 5 } },
+  { n: "Chef", e: "👨‍🍳", p: 250, v: { hat: 12, hatC: "#FFFFFF", tp: 8, top: "#FFFFFF", pants: "#455A64", pp: 0, fa: 4, hand: 0 } },
+  { n: "Pirate", e: "🏴‍☠️", p: 300, v: { hat: 11, hatC: "#C62828", tp: 1, top: "#B71C1C", pants: "#37474F", pp: 0, shoe: 1, shoeC: "#3E2723", neck: 3, hand: 1, fa: 0 } },
+  { n: "Scientist", e: "🔬", p: 200, v: { tp: 8, top: "#FFFFFF", fa: 1, hand: 3, pants: "#455A64", pp: 0, hair: 13, hat: 0 } },
+  { n: "Ninja", e: "🥷", p: 250, v: { hat: 10, hatC: "#212121", fa: 5, tp: 0, top: "#212121", pants: "#212121", pp: 0, shoe: 0, shoeC: "#212121", back: 0, hair: 1, hairH: "#212121" } },
+  { n: "Royal", e: "👑", p: 450, v: { hat: 4, tp: 6, top: "#6D28D9", back: 1, backC: "#B71C1C", neck: 4, aura: 1, pants: "#1B1B3A", pp: 0, hair: 1, shoe: 1, shoeC: "#1B1B3A" } },
+];
+const BODIES: [string, any][] = [["Classic", { sw: 1, ht: 1, hs: 1 }], ["Slim", { sw: 0.85, ht: 1.1, hs: 0.95 }], ["Buff", { sw: 1.25, ht: 1, hs: 1 }], ["Chibi", { sw: 0.9, ht: 0.8, hs: 1.3 }], ["Tall", { sw: 0.9, ht: 1.2, hs: 0.9 }]];
+function Studio({ close }: any) {
+  const { s, up, P } = useC(); const av = s.av, A: any = aget(av), [tab, setTab] = useState("body"), [tg, setTg] = useState("all"), [msg, setMsg] = useState("");
+  const set = (p: any) => up({ av: { ...s.av, ...p } });
+  const pick = (cat: string, i: number, extra: any = {}) => {
+    const price = AI[cat][i][1];
+    if (!has(av, cat, i)) { if (s.coins < price) return setMsg(`Need ${price} 🪙 for ${AI[cat][i][0]} — you have ${s.coins}.`); up({ coins: s.coins - price, av: { ...s.av, own: [...(av.own || []), cat + i], [AIF[cat]]: i, ...extra } }); return setMsg(`Bought ${AI[cat][i][0]}!`); }
+    set({ [AIF[cat]]: i, ...extra }); setMsg("");
+  };
+  const tiles = (cat: string, colorKey?: string) => (<View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{AI[cat].map(([n, p]: any, i: number) => { const lock = !has(av, cat, i), pv = { ...av, [AIF[cat]]: i, emote: cat === "emote" ? i : 0 }; return (<Tile key={i} label={n} on={A[AIF[cat]] === i} locked={lock} price={p} onPress={() => pick(cat, i)}>{pvFull.includes(cat) ? <Avatar av={pv} size={92} full anim={cat === "emote"} /> : <Avatar av={pv} size={58} />}</Tile>); })}</View>);
+  const row = (l: string, v: number, k: string) => <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Tx style={{ width: 62 }}>{l}</Tx><Btn sm c="gold" l="−" onPress={() => set({ [k]: clamp(Math.round((v - 0.05) * 100) / 100, 0.8, 1.3) })} /><Tx style={{ width: 52, textAlign: "center", fontWeight: "800" }}>{Math.round(v * 100)}%</Tx><Btn sm c="gold" l="+" onPress={() => set({ [k]: clamp(Math.round((v + 0.05) * 100) / 100, 0.8, 1.3) })} /></View>;
+  const buyLook = (l: any) => {
+    const keys: string[] = []; Object.entries(AIF).forEach(([c, f]: any) => { if (l.v[f] > 0 && !has(av, c, l.v[f])) keys.push(c + l.v[f]); });
+    if (keys.length && s.coins < l.p) return setMsg(`Need ${l.p} 🪙 for the ${l.n} look — you have ${s.coins}.`);
+    up({ coins: s.coins - (keys.length ? l.p : 0), av: { ...s.av, ...l.v, own: [...(av.own || []), ...keys] } }); setMsg(keys.length ? `Bought the ${l.n} look!` : "Look equipped.");
+  };
+  const [shr, setShr] = useState("");
+  const doImport = () => { try { const o = JSON.parse(shr), p: any = { ...o }; let skip = 0; Object.entries(AIF).forEach(([c, f]: any) => { if (p[f] > 0 && !has(av, c, p[f])) { delete p[f]; skip++; } }); delete p.own; set(p); setMsg(skip ? `Imported — ${skip} item(s) skipped because you don't own them yet.` : "Imported!"); } catch { setMsg("That avatar code isn't valid."); } };
+  const rand = () => { const p: any = {}; Object.keys(AI).forEach((c) => { if (c === "emote" || c === "fx") return; const ok = AI[c].map((_: any, i: number) => i).filter((i: number) => has(av, c, i)); p[AIF[c]] = pk(ok); }); const sk = pk(PAL.slice(6, 12)); Object.assign(p, { head: sk, torso: sk, la: sk, ra: sk, ll: sk, rl: sk, top: pk(PAL), pants: pk(PAL), shoeC: pk(PAL), hairH: pk(PAL), hatC: pk(PAL), neckC: pk(PAL), backC: pk(PAL) }); set(p); };
+  const TG: [string, string, string[]][] = [["all", "All skin", ["head", "torso", "la", "ra", "ll", "rl"]], ["head", "Head", ["head"]], ["torso", "Torso", ["torso"]], ["la", "L arm", ["la"]], ["ra", "R arm", ["ra"]], ["ll", "L leg", ["ll"]], ["rl", "R leg", ["rl"]]];
+  const cur = TG.find((x) => x[0] === tg)!, setCols = (keys: string[], c: string) => set(Object.fromEntries(keys.map((k) => [k, c])));
+  const cp = (field: string, label: string) => (<><Tx style={{ fontSize: 12, color: P.mute }}>{label}</Tx><ColorPick value={A[field] || "#ffffff"} onChange={(c: string) => set({ [field]: c })} /></>);
+  const slots = s.outfits || [], strip = (a: any) => { const { own, ...r } = a; return r; };
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingTop: 8 }}>{close ? <Btn sm c="gold" l="← Back" onPress={close} /> : <Tx style={{ fontWeight: "800", fontSize: 16 }}>🎨 Avatar Studio</Tx>}<Tx style={{ fontWeight: "800" }}>🪙 {s.coins}</Tx><Btn sm c="vio" l="🎲 Randomize" onPress={rand} /></View>
+      <View style={{ alignItems: "center", paddingVertical: 8 }}><Avatar av={av} size={190} full anim /></View>
+      {!!msg && <Tx style={{ textAlign: "center", fontWeight: "700", color: P.fox }}>{msg}</Tx>}
+      <ScrollView horizontal style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6, padding: 8 }} showsHorizontalScrollIndicator={false}>{STUDIO.map(([k, l]) => <Chip key={k} l={l} on={tab === k} onPress={() => { setTab(k); setMsg(""); }} />)}</ScrollView>
+      <ScrollView contentContainerStyle={dpad}>
+        {tab === "body" && <Card><Tx style={{ fontWeight: "800" }}>Body colours</Tx><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{TG.map(([k, l]) => <Chip key={k} l={l} on={tg === k} onPress={() => setTg(k)} />)}</View><ColorPick value={A[cur[2][0]]} onChange={(c: string) => setCols(cur[2], c)} /><Tx style={{ fontWeight: "800" }}>Proportions</Tx>{row("Height", A.h, "ht")}{row("Width", A.w, "sw")}{row("Head", A.hs, "hs")}<Tx style={{ fontSize: 12, color: P.mute }}>Body presets</Tx><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{BODIES.map(([n, v]) => <Chip key={n} l={n} on={false} onPress={() => set(v)} />)}</View></Card>}
+        {tab === "face" && <Card>{tiles("face")}{cp("eyeC", "Eye colour")}</Card>}
+        {tab === "paint" && <Card>{tiles("paint")}{cp("paintC", "Paint colour")}</Card>}
+        {tab === "aura" && <Card>{tiles("aura")}</Card>}
+        {tab === "pet" && <Card>{tiles("pet")}<Tx style={{ fontSize: 11, color: P.mute }}>Your companion hops beside your avatar.</Tx></Card>}
+        {tab === "looks" && <Card><Tx style={{ color: P.mute, fontSize: 12 }}>Complete outfits in one tap. Buying a look unlocks every item in it.</Tx>{LOOKS.map((l) => { const own = Object.entries(AIF).every(([c, f]: any) => !(l.v[f] > 0) || has(av, c, l.v[f])); return (<View key={l.n} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Avatar av={{ ...av, ...l.v }} size={96} full /><View style={{ flex: 1, gap: 6 }}><Tx style={{ fontWeight: "800", fontSize: 16 }}>{l.e} {l.n}</Tx><Btn sm c={own ? "ok" : "gold"} l={own ? "Wear" : `Buy · ${l.p} 🪙`} onPress={() => buyLook(l)} /></View></View>); })}</Card>}
+        {tab === "hair" && <Card>{tiles("hair")}{cp("hairH", "Hair colour")}</Card>}
+        {tab === "hat" && <Card>{tiles("hat")}{cp("hatC", "Hat colour")}</Card>}
+        {tab === "fa" && <Card>{tiles("fa")}</Card>}
+        {tab === "outfit" && <Card><Tx style={{ fontWeight: "800" }}>Top</Tx>{tiles("top")}{cp("top", "Top colour")}<Tx style={{ fontWeight: "800" }}>Pants</Tx>{tiles("pants")}{cp("pants", "Pants colour")}<Tx style={{ fontWeight: "800" }}>Shoes</Tx>{tiles("shoe")}{cp("shoeC", "Shoe colour")}</Card>}
+        {tab === "neck" && <Card>{tiles("neck")}{cp("neckC", "Colour")}</Card>}
+        {tab === "back" && <Card>{tiles("back")}{cp("backC", "Colour")}</Card>}
+        {tab === "hand" && <Card>{tiles("hand")}</Card>}
+        {tab === "fx" && <Card>{tiles("fx")}</Card>}
+        {tab === "emote" && <Card>{tiles("emote")}<Tx style={{ fontSize: 11, color: P.mute }}>Your avatar plays its emote on your profile.</Tx></Card>}
+        {tab === "bd" && <Card>{tiles("bd")}</Card>}
+        {tab === "saved" && <Card><Tx style={{ fontWeight: "800" }}>Saved outfits</Tx><Tx style={{ color: P.mute, fontSize: 12 }}>Save your current look into a slot, and load it back any time.</Tx>{[0, 1, 2, 3].map((i) => <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>{slots[i] ? <Avatar av={slots[i]} size={52} /> : <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: P.alt, alignItems: "center", justifyContent: "center" }}><Tx>—</Tx></View>}<Tx style={{ flex: 1, fontWeight: "700" }}>Slot {i + 1}</Tx>{slots[i] && <Btn sm c="ok" l="Wear" onPress={() => { set(slots[i]); setMsg("Outfit loaded."); }} />}<Btn sm c="gold" l="Save here" onPress={() => { const n = [...slots]; n[i] = strip(av); up({ outfits: n }); setMsg("Saved to slot " + (i + 1)); }} /></View>)}<Tx style={{ fontWeight: "800" }}>Share your look</Tx><TextInput value={shr} onChangeText={setShr} placeholder="Paste a friend's avatar code here" placeholderTextColor={P.mute} multiline style={[inpS(P), { minHeight: 60, fontFamily: MONO, fontSize: 11 }]} /><View style={{ flexDirection: "row", gap: 8 }}><Btn sm c="vio" l="📤 Show my code" onPress={() => setShr(JSON.stringify(strip(av)))} /><Btn sm c="ok" l="📥 Import" onPress={doImport} /></View></Card>}
+      </ScrollView>
+    </View>
+  );
+}
+
+/* ============================== LAB (unique games, pet, boss) ============================== */
+const LVT = ["Rookie", "Apprentice", "Adept", "Scholar", "Savant", "Sage", "Archmage", "Legend"];
+const lvT = (l: number) => LVT[Math.min(7, Math.floor(l / 3))];
+const ringC = (l: number) => (l < 5 ? "#CD7F32" : l < 10 ? "#B0BEC5" : l < 20 ? "#F5B301" : "#4FC3F7");
+const DEFLAB: any = { pet: { sp: "", t: 0, fed: 0, nm: "Buddy", gift: "" }, boss: { d: "", x: 0, cl: false }, hi: {} };
+const useLab = () => { const { s, up } = useC(); const L = { ...DEFLAB, ...(s.lab || {}) }; const upl = (p: any) => up((x: any) => ({ lab: { ...DEFLAB, ...(x.lab || {}), ...(typeof p === "function" ? p({ ...DEFLAB, ...(x.lab || {}) }) : p) } })); return { L, upl, s, up }; };
+const hiSet = (upl: any, k: string, v: number) => upl((L: any) => ({ hi: { ...L.hi, [k]: Math.max(L.hi[k] || 0, v) } }));
+const SPECIES: [string, string][] = [["🦊", "Fox"], ["🐉", "Dragon"], ["🦉", "Owl"], ["🐙", "Octopus"], ["🦄", "Unicorn"], ["🐼", "Panda"]];
+const STAGES: [number, string][] = [[0, "Egg"], [20, "Hatchling"], [80, "Cub"], [250, "Adult"], [600, "Legend"]];
+const FOODS: [string, number, number][] = [["🍎", 8, 10], ["🍖", 15, 20], ["🍰", 25, 35]];
+function PetCard() {
+  const { L, upl, s, up } = useLab(); const { P, rm } = useC(); const pet = L.pet, xp = Math.floor(totOk(s) / 2) + (pet.fed || 0), idx = STAGES.reduce((a, [m], i) => (xp >= m ? i : a), 0), nxt = STAGES[idx + 1];
+  const hunger = pet.t ? clamp((Date.now() - pet.t) / 3.6e6 / 24, 0, 1) : 0.5, bounce = useRef(new Animated.Value(0)).current, [msg, setMsg] = useState("");
+  const em = idx === 0 ? "🥚" : idx === 1 ? "🐣" : pet.sp || "🦊", gift = Math.round((10 + idx * 10) * (1 - hunger * 0.7));
+  const play = () => { if (!rm) Animated.sequence([Animated.timing(bounce, { toValue: 1, duration: 140, useNativeDriver: ND }), Animated.spring(bounce, { toValue: 0, useNativeDriver: ND, friction: 3 })]).start(); upl({ pet: { ...pet, t: Math.max(pet.t || 0, Date.now() - 3.6e6 * 24 * hunger * 0.9) } }); setMsg(pk(["💗 " + pet.nm + " loves it!", "✨ So happy!", "🎵 " + pet.nm + " is humming.", "🐾 Boop!"])); };
+  const feed = (f: any) => { if (s.coins < f[1]) return setMsg("Not enough coins."); up({ coins: s.coins - f[1] }); upl({ pet: { ...pet, t: Date.now(), fed: (pet.fed || 0) + f[2] } }); setMsg(`Yum! +${f[2]} growth`); play(); };
+  const claim = () => { gain(up, 0, gift); upl({ pet: { ...pet, gift: today() } }); setMsg(`${pet.nm} found ${gift} 🪙 for you!`); };
+  return (<Card><View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+    <Pressable onPress={play}><Animated.View style={{ width: 92, height: 92, borderRadius: 46, backgroundColor: P.alt, alignItems: "center", justifyContent: "center", transform: [{ translateY: bounce.interpolate({ inputRange: [0, 1], outputRange: [0, -16] }) }, { scale: 0.85 + idx * 0.08 }] }}><Text style={{ fontSize: 48 }}>{em}</Text>{idx >= 4 && <Text style={{ position: "absolute", top: -6, fontSize: 22 }}>👑</Text>}{idx === 3 && <Text style={{ position: "absolute", top: -2, right: 2, fontSize: 16 }}>✨</Text>}</Animated.View></Pressable>
+    <View style={{ flex: 1, gap: 4 }}><TextInput value={pet.nm} onChangeText={(v) => upl({ pet: { ...pet, nm: v.slice(0, 14) } })} style={{ color: P.ink, fontWeight: "800", fontSize: 17, padding: 0 }} /><Tx style={{ fontSize: 12, color: P.mute }}>{STAGES[idx][1]} · {xp} growth{nxt ? ` · ${nxt[0] - xp} to ${nxt[1]}` : " · max!"}</Tx><Bar c="ok" v={nxt ? (xp - STAGES[idx][0]) / (nxt[0] - STAGES[idx][0]) : 1} h={7} /><Tx style={{ fontSize: 12 }}>{hunger < 0.35 ? "😊 Happy" : hunger < 0.7 ? "😐 Peckish" : "😢 Hungry"}</Tx></View></View>
+    <Tx style={{ fontSize: 11, color: P.mute }}>Your pet grows every time you answer correctly anywhere in the app. Tap it to play!</Tx>
+    {!pet.sp && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}><Tx style={{ fontSize: 12, width: "100%" }}>Choose your companion:</Tx>{SPECIES.map(([e, n]) => <Chip key={e} l={e + " " + n} on={false} onPress={() => upl({ pet: { ...pet, sp: e, t: Date.now() } })} />)}</View>}
+    {!!pet.sp && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{FOODS.map((f) => <Btn key={f[0]} sm c="vio" l={`${f[0]} ${f[1]}🪙`} onPress={() => feed(f)} />)}<Btn sm c="gold" dis={pet.gift === today() || idx < 1} l={pet.gift === today() ? "Gift claimed" : `🎁 Gift +${gift}🪙`} onPress={claim} /></View>}
+    {!!msg && <Tx style={{ fontWeight: "700", color: P.fox }}>{msg}</Tx>}</Card>);
+}
+const BOSSES: [string, string][] = [["🐉", "Zero Dragon"], ["🗿", "Fractal Golem"], ["🐍", "Prime Hydra"], ["👻", "Pi Phantom"], ["🦁", "Sigma Sphinx"], ["🦑", "Vector Kraken"], ["😈", "Imaginary Imp"]];
+function BossCard() {
+  const { L, upl, s, up } = useLab(); const { P, rm } = useC(); const [q, setQ] = useState<any>(null), [pk2, setPk] = useState<number | null>(null);
+  const lv = lvlOf(s.xp), [e, nme] = BOSSES[new Date().getDay()], hp = 120 + 30 * lv, dq = s.dq && s.dq.d === today() ? s.dq : { ok: 0, stg: 0, duel: 0, floor: 0, cont: 0 }, b = L.boss.d === today() ? L.boss : { d: today(), x: 0, cl: false };
+  const dmg = Math.min(hp, (dq.ok || 0) * 10 + (dq.stg || 0) * 30 + (dq.duel || 0) * 40 + (dq.floor || 0) * 25 + (dq.cont || 0) * 20 + b.x), dead = dmg >= hp, hit = useRef(new Animated.Value(0)).current;
+  useEffect(() => { if (!rm) Animated.sequence([Animated.timing(hit, { toValue: 1, duration: 90, useNativeDriver: ND }), Animated.timing(hit, { toValue: 0, duration: 260, useNativeDriver: ND })]).start(); }, [dmg]);
+  const atk = () => { setPk(null); setQ(localQ(pk(["arith", "pct", "neg", "exp", "order", "lin"]), clamp(Math.floor(lv / 4), 0, 3))); };
+  const ans = (j: number) => { if (pk2 !== null) return; setPk(j); const ok = j === q.a; rec(up, q.topic, ok, 8000, q); if (ok) upl({ boss: { ...b, x: Math.min(100, b.x + 25) } }); };
+  const claim = () => { gain(up, 50, 60 + lv * 6, 3); upl({ boss: { ...b, cl: true } }); };
+  return (<Card style={{ borderColor: dead ? P.ok : P.bad, borderWidth: 2 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <Animated.Text style={{ fontSize: 58, opacity: dead ? 0.35 : 1, transform: [{ translateX: hit.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }) }, { rotate: hit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "10deg"] }) }] }}>{e}</Animated.Text>
+    <View style={{ flex: 1, gap: 5 }}><Tx style={{ fontSize: 12, color: P.bad, fontWeight: "800" }}>☠️ DAILY BOSS</Tx><Tx style={{ fontSize: 17, fontWeight: "800" }}>{nme}</Tx><Bar c="bad" v={1 - dmg / hp} h={12} /><Tx style={{ fontSize: 11, color: P.mute }}>{hp - dmg} / {hp} HP · every correct answer, stage, duel win, dungeon floor and contract today hurts it</Tx></View></View>
+    {dead ? <Btn c="ok" dis={b.cl} l={b.cl ? "Reward claimed ✓" : `🧰 Claim chest: +${60 + lv * 6} 🪙 +3 💎`} onPress={claim} /> : !q ? <Btn sm c="bad" dis={b.x >= 100} l={b.x >= 100 ? "Daily strikes used" : `⚔️ Power strike (+25 dmg) · ${4 - b.x / 25} left`} onPress={atk} /> : <><QCard q={q} /><Opts q={q} pick={pk2} onPick={ans} />{pk2 !== null && <Btn sm l="Done" onPress={() => setQ(null)} />}</>}</Card>);
+}
+const ri2 = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a;
+/* ---- Ballpark (estimation) ---- */
+const FERMI: [string, number][] = [["Seconds in one day", 86400], ["Hours in a (non-leap) year", 8760], ["Minutes in a week", 10080], ["Bones in an adult human body", 206], ["Distance from Earth to the Moon (km)", 384400], ["Height of Mount Everest (metres)", 8849], ["Countries that are UN members", 193], ["Speed of light (km per second)", 299792], ["Earth's circumference (km)", 40075], ["Boiling point of water (°F)", 212], ["Keys on a standard piano", 88], ["Length of a marathon (km)", 42.2]];
+function Estimator() {
+  const { s, up, P } = useC(); const { upl } = useLab(); const mk = () => { const a: any[] = []; for (let i = 0; i < 3; i++) { const x = ri2(12, 99), y = ri2(12, 99), k = i % 3; a.push(k === 0 ? { q: `${x} × ${y}`, a: x * y } : k === 1 ? { q: `√${ri2(300, 9000)}`, a: 0 } : { q: `${pk([15, 35, 45, 65])}% of ${ri2(20, 99) * 10}`, a: 0 }); } a.forEach((z) => { if (z.q[0] === "√") z.a = Math.sqrt(+z.q.slice(1)); else if (z.q.includes("%")) { const m = z.q.match(/(\d+)% of (\d+)/)!; z.a = (+m[1] * +m[2]) / 100; } }); const f = sh(FERMI).slice(0, 3).map(([q, a]) => ({ q, a })); return sh([...a, ...f]); };
+  const [it, setIt] = useState<any[]>(mk), [i, setI] = useState(0), [g, setG] = useState(""), [res, setRes] = useState<any>(null), [tot, setTot] = useState(0), [done, setDone] = useState(false);
+  const submit = () => { const v = evalNum(g); if (!isFinite(v) || v <= 0) return; const err = Math.abs(Math.log10(v / it[i].a)), pts = Math.max(0, Math.round(100 * (1 - err / 0.6))); setRes({ pts, off: Math.round(Math.abs(v / it[i].a - 1) * 100) }); setTot(tot + pts); };
+  const next = () => { if (i + 1 < it.length) { setI(i + 1); setG(""); setRes(null); } else { const x = Math.floor(tot / 10); gain(up, x, Math.floor(tot / 20)); hiSet(upl, "est", tot); setDone(true); } };
+  const again = () => { setIt(mk()); setI(0); setG(""); setRes(null); setTot(0); setDone(false); };
+  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>🎯 Ballpark</Tx><Tx style={{ color: P.mute }}>No calculators! Estimate as closely as you can. Scoring is by how close you are in proportion, so a 10% miss still earns well.</Tx>
+    {done ? <><Tx style={{ fontSize: 26, fontWeight: "800" }}>{tot} / 600</Tx><Tx>+{Math.floor(tot / 10)} XP +{Math.floor(tot / 20)} 🪙</Tx><Btn l="Play again" onPress={again} /></> : <><Bar v={i / it.length} /><Tx style={{ fontSize: 22, fontWeight: "800" }}>{it[i].q}  ≈ ?</Tx>{!res ? <><TextInput value={g} onChangeText={setG} keyboardType="numeric" placeholder="Your estimate" placeholderTextColor={P.mute} style={inpS(P)} /><Btn l="Lock in" onPress={submit} /></> : <><Tx style={{ fontSize: 16 }}>Actual: <Tx style={{ fontWeight: "800" }}>{fm(it[i].a)}</Tx> · you were off by {res.off}%</Tx><Tx style={{ fontWeight: "800", color: res.pts > 60 ? P.ok : res.pts > 25 ? P.gold : P.bad }}>+{res.pts} points</Tx><Btn l={i + 1 < it.length ? "Next" : "Finish"} onPress={next} /></>}</>}</Card></ScrollView>);
+}
+/* ---- Line Sniper ---- */
+function Sniper() {
+  const { up, P } = useC(); const { upl } = useLab(); const [lv, setLv] = useState(0), [w, setW] = useState(300), [t, setT] = useState<any>(null), [gs, setGs] = useState<number | null>(null), [r, setR] = useState(0), [tot, setTot] = useState(0), [done, setDone] = useState(false);
+  const mk = (l: number) => { if (l === 0) { const v = ri2(1, 19) / 2; return { lo: 0, hi: 10, v, lab: String(v) }; } if (l === 1) { const d = pk([2, 3, 4, 5, 8]), n = ri2(1, d - 1); return pk([{ lo: 0, hi: 1, v: n / d, lab: `${n}/${d}` }, { lo: 0, hi: 1, v: ri2(1, 19) / 20, lab: String(ri2(1, 19) / 20) }]); } const z = pk([{ lo: -10, hi: 10, ...(() => { const v = ri2(-39, 39) / 4; return { v, lab: String(v) }; })() }, { lo: 0, hi: 5, v: Math.sqrt(pk([2, 3, 5, 7, 10, 11])), lab: "" }, { lo: 0, hi: 5, v: Math.PI, lab: "π" }, { lo: 0, hi: 4, v: Math.E, lab: "e" }]); if (!z.lab) z.lab = "√" + Math.round(z.v * z.v); return z; };
+  const start = (l = lv) => { setT(mk(l)); setGs(null); setR(0); setTot(0); setDone(false); }; useEffect(() => start(), [lv]);
+  const tap = (e: any) => { if (gs !== null || !t) return; const x = clamp(e.nativeEvent.locationX, 0, w); const g = t.lo + (x / w) * (t.hi - t.lo); setGs(g); setTot((a) => a + Math.max(0, Math.round(100 * (1 - (Math.abs(g - t.v) / (t.hi - t.lo)) * 10)))); };
+  const next = () => { if (r + 1 < 6) { setR(r + 1); setT(mk(lv)); setGs(null); } else { gain(up, Math.floor(tot / 12), Math.floor(tot / 20)); hiSet(upl, "line", tot); setDone(true); } };
+  const X = (v: number) => ((v - t.lo) / (t.hi - t.lo)) * w;
+  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>📍 Line Sniper</Tx><Tx style={{ color: P.mute }}>Tap the number line exactly where the number lives.</Tx><View style={{ flexDirection: "row", gap: 6 }}>{["Easy", "Medium", "Hard"].map((l, i) => <Chip key={l} l={l} on={lv === i} onPress={() => setLv(i)} />)}</View>
+    {done ? <><Tx style={{ fontSize: 26, fontWeight: "800" }}>{tot} / 600</Tx><Tx>+{Math.floor(tot / 12)} XP +{Math.floor(tot / 20)} 🪙</Tx><Btn l="Play again" onPress={() => start()} /></> : t && <><Tx style={{ fontSize: 32, fontWeight: "900", textAlign: "center" }}>{t.lab}</Tx>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: 70 }}><Pressable onPress={tap} style={{ height: 70, justifyContent: "center" }}><View style={{ height: 6, borderRadius: 3, backgroundColor: P.ink, opacity: 0.8 }} />{Array.from({ length: 11 }, (_, k) => <View key={k} style={{ position: "absolute", left: (k / 10) * w - 1, top: k % 5 === 0 ? 20 : 26, width: 2, height: k % 5 === 0 ? 30 : 18, backgroundColor: P.ink, opacity: 0.6 }} />)}
+        {gs !== null && <><View style={{ position: "absolute", left: X(t.v) - 3, top: 8, width: 6, height: 54, borderRadius: 3, backgroundColor: P.ok }} /><View style={{ position: "absolute", left: X(gs) - 3, top: 8, width: 6, height: 54, borderRadius: 3, backgroundColor: P.bad }} /></>}</Pressable></View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between" }}><Tx style={{ fontWeight: "700" }}>{t.lo}</Tx><Tx style={{ fontWeight: "700" }}>{t.hi}</Tx></View>
+      {gs !== null && <><Tx>🟩 target {fm(t.v)} · 🟥 your tap {fm(gs)}</Tx><Btn l={r + 1 < 6 ? "Next" : "Finish"} onPress={next} /></>}<Tx style={{ fontSize: 12, color: P.mute }}>Round {r + 1}/6 · {tot} pts</Tx></>}</Card></ScrollView>);
+}
+/* ---- Sequence Seer ---- */
+const SEQG: (() => { t: (i: number) => number; rule: string })[] = [
+  () => { const a = ri2(1, 20), d = ri2(2, 9); return { t: (i) => a + d * i, rule: `add ${d} each time` }; }, () => { const a = ri2(1, 4), r = ri2(2, 3); return { t: (i) => a * r ** i, rule: `multiply by ${r} each time` }; },
+  () => { const o = ri2(0, 4); return { t: (i) => (i + 1 + o) ** 2, rule: "perfect squares" }; }, () => { const o = ri2(0, 2); return { t: (i) => ((i + 1 + o) * (i + 2 + o)) / 2, rule: "triangular numbers (add 1, then 2, then 3…)" }; },
+  () => { const a = ri2(1, 6), b = ri2(1, 6); const f = [a, b]; for (let i = 2; i < 12; i++) f.push(f[i - 1] + f[i - 2]); return { t: (i) => f[i], rule: "each term is the sum of the two before it" }; },
+  () => { const a = ri2(10, 30), x = ri2(3, 9), y = ri2(1, 2); return { t: (i) => a + Math.floor((i + 1) / 2) * x - Math.floor(i / 2) * y, rule: `alternately add ${x} and subtract ${y}` }; },
+  () => { const o = ri2(1, 3); return { t: (i) => (i + o) ** 3, rule: "perfect cubes" }; }, () => { const P2 = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37], o = ri2(0, 3); return { t: (i) => P2[i + o], rule: "prime numbers" }; },
+  () => { const a = ri2(2, 9), d = ri2(1, 3), e2 = ri2(1, 3); return { t: (i) => a + d * i + e2 * ((i * (i - 1)) / 2), rule: `the gaps grow by ${e2} each time` }; },
+];
+function Seer() {
+  const { up, P } = useC(); const { upl } = useLab(); const mk = (): any => { const g = pk(SEQG)(), terms = Array.from({ length: 5 }, (_, i) => g.t(i)), a = g.t(5), s2 = new Set<number>([a]); while (s2.size < 4) s2.add(a + pk([-3, -2, -1, 1, 2, 3, 5, -5, 10]) * ri2(1, 2)); const opts = sh([...s2]); return { q: terms.join(",  ") + ",  ?", opts: opts.map(String), a: opts.indexOf(a), why: `Rule: **${g.rule}**, so the next term is **${a}**.`, topic: "seq" }; };
+  const [q, setQ] = useState<any>(mk), [pick, setPick] = useState<number | null>(null), [n, setN] = useState(0), [ok, setOk] = useState(0), [st, setSt] = useState(0), [best, setBest] = useState(0), [done, setDone] = useState(false), t0 = useRef(Date.now());
+  const ans = (j: number) => { if (pick !== null) return; setPick(j); const c = j === q.a; rec(up, "seq", c, Date.now() - t0.current, q); if (c) { setOk(ok + 1); setSt(st + 1); setBest(Math.max(best, st + 1)); } else setSt(0); };
+  const next = () => { if (n + 1 >= 10) { const x = ok * 4 + best * 2; gain(up, x, ok * 2 + best); hiSet(upl, "seq", ok * 10 + best); setDone(true); } else { setN(n + 1); setQ(mk()); setPick(null); t0.current = Date.now(); } };
+  if (done) return (<ScrollView contentContainerStyle={dpad}><Card style={{ alignItems: "center" }}><Tx style={{ fontSize: 40 }}>🔮</Tx><Tx style={{ fontSize: 22, fontWeight: "800" }}>{ok}/10 · best streak {best}</Tx><Tx>+{ok * 4 + best * 2} XP +{ok * 2 + best} 🪙</Tx><Btn l="Again" onPress={() => { setN(0); setOk(0); setSt(0); setBest(0); setDone(false); setQ(mk()); setPick(null); }} /></Card></ScrollView>);
+  return (<ScrollView contentContainerStyle={dpad}><Tx style={{ fontWeight: "800" }}>🔮 Sequence Seer · {n + 1}/10 · 🔥 streak {st}</Tx><Bar v={n / 10} /><Card><Tx style={{ fontSize: 24, fontWeight: "800", textAlign: "center" }}>{q.q}</Tx></Card><Opts q={q} pick={pick} onPick={ans} />{pick !== null && <><Md t={q.why} /><Btn l={n + 1 >= 10 ? "Finish" : "Next"} onPress={next} /></>}</ScrollView>);
+}
+/* ---- Op Chain ---- */
+function Chain() {
+  const { up, P } = useC(); const { upl } = useLab(); const [lv, setLv] = useState(1), [pz, setPz] = useState<any>(null), [cur, setCur] = useState(0), [hist, setHist] = useState<number[]>([]), [res, setRes] = useState<any>(null);
+  const mk = (l: number) => { for (;;) { const start = ri2(2, 9), steps = l + 2, used: any[] = []; let c = start, ok = true; for (let i = 0; i < steps; i++) { const opts = [{ l: "+" + ri2(2, 9) }, { l: "−" + ri2(2, 7) }, { l: "×" + ri2(2, 3) }, { l: "÷" + ri2(2, 3) }].sort(() => Math.random() - 0.5); let f = false; for (const o of opts) { const n = +o.l.slice(1), v = o.l[0] === "+" ? c + n : o.l[0] === "−" ? c - n : o.l[0] === "×" ? c * n : c % n === 0 ? c / n : NaN; if (Number.isInteger(v) && v > 0 && v < 400 && v !== c) { used.push(o); c = v; f = true; break; } } if (!f) { ok = false; break; } } if (!ok || c === start) continue; const labs = [...new Set(used.map((u) => u.l))], decoys = ["+" + ri2(2, 9), "−" + ri2(2, 7), "×" + ri2(2, 3)].filter((d) => !labs.includes(d)).slice(0, 2); return { start, target: c, ops: sh([...labs, ...decoys]), par: steps, max: steps + 2 }; } };
+  const start = (l = lv) => { const p = mk(l); setPz(p); setCur(p.start); setHist([]); setRes(null); }; useEffect(() => start(), [lv]);
+  const app = (l: string) => { const n = +l.slice(1), v = l[0] === "+" ? cur + n : l[0] === "−" ? cur - n : l[0] === "×" ? cur * n : cur / n; if (!Number.isInteger(v) || v < 0 || v > 9999 || res) return; const h = [...hist, cur]; setHist(h); setCur(v); if (v === pz.target) { const st = h.length <= pz.par ? 3 : h.length <= pz.par + 1 ? 2 : 1; gain(up, 6 * st, 5 * st + lv * 2); hiSet(upl, "chain", lv * 10 + st); setRes({ win: true, st }); } else if (h.length >= pz.max) setRes({ win: false }); };
+  if (!pz) return null;
+  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>⛓️ Op Chain</Tx><Tx style={{ color: P.mute }}>Turn the start number into the target using the operations. Fewer moves, more stars.</Tx><View style={{ flexDirection: "row", gap: 6 }}>{[1, 2, 3].map((l) => <Chip key={l} l={"Level " + l} on={lv === l} onPress={() => setLv(l)} />)}</View>
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-around" }}><View style={{ alignItems: "center" }}><Tx style={{ color: P.mute, fontSize: 11 }}>NOW</Tx><Tx style={{ fontSize: 44, fontWeight: "900" }}>{cur}</Tx></View><Tx style={{ fontSize: 28 }}>→</Tx><View style={{ alignItems: "center" }}><Tx style={{ color: P.mute, fontSize: 11 }}>TARGET</Tx><Tx style={{ fontSize: 44, fontWeight: "900", color: P.ok }}>{pz.target}</Tx></View></View>
+    <Tx style={{ textAlign: "center", fontWeight: "700" }}>Moves: {hist.length} / {pz.max}  ·  3★ in {pz.par}</Tx>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>{pz.ops.map((o: string) => <Btn key={o} c="vio" l={o} onPress={() => app(o)} dis={!!res} />)}</View>
+    <View style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}><Btn sm c="gold" l="↶ Undo" dis={!hist.length || !!res} onPress={() => { setCur(hist[hist.length - 1]); setHist(hist.slice(0, -1)); }} /><Btn sm c="bad" l="Reset" onPress={() => { setCur(pz.start); setHist([]); setRes(null); }} /><Btn sm c="ok" l="New puzzle" onPress={() => start()} /></View>
+    {res && <Tx style={{ fontSize: 18, fontWeight: "800", textAlign: "center", color: res.win ? P.ok : P.bad }}>{res.win ? `${"⭐".repeat(res.st)} Solved in ${hist.length} moves!` : "Out of moves — reset and try another route."}</Tx>}</Card></ScrollView>);
+}
+/* ---- Step Sorter ---- */
+function mkSort() {
+  const k = ri2(0, 3), x = ri2(2, 12);
+  if (k === 0) { const a = ri2(2, 6), b = ri2(1, 15), c = a * x + b; return { head: `Solve  ${a}x + ${b} = ${c}`, steps: [`Subtract ${b} from both sides: ${a}x = ${c - b}`, `Divide both sides by ${a}: x = ${x}`, `Check: ${a}(${x}) + ${b} = ${c} ✓`] }; }
+  if (k === 1) { const a = ri2(2, 5), b = ri2(1, 9), c = a * (x + b); return { head: `Solve  ${a}(x + ${b}) = ${c}`, steps: [`Divide both sides by ${a}: x + ${b} = ${c / a}`, `Subtract ${b} from both sides: x = ${x}`, `Check: ${a}(${x} + ${b}) = ${c} ✓`] }; }
+  if (k === 2) { const a = ri2(2, 5), b = ri2(1, 3), m = ri2(4, 12), c = m - b; return { head: `Solve  x/${a} − ${b} = ${c}`, steps: [`Add ${b} to both sides: x/${a} = ${m}`, `Multiply both sides by ${a}: x = ${a * m}`, `Check: ${a * m}/${a} − ${b} = ${c} ✓`] }; }
+  const m = ri2(1, 6), n = ri2(1, 6); return { head: `Solve  x² + ${m + n}x + ${m * n} = 0`, steps: [`Find two numbers that multiply to ${m * n} and add to ${m + n}: ${m} and ${n}`, `Factor: (x + ${m})(x + ${n}) = 0`, `Set each factor to zero: x = −${m} or x = −${n}`] };
+}
+function Sorter() {
+  const { up, P } = useC(); const mkp = () => mkSort();
+  const [pz, setPz] = useState<any>(mkp), [shuf, setShuf] = useState<number[]>(() => sh([0, 1, 2])), [got, setGot] = useState<number[]>([]), [miss, setMiss] = useState(0), [msg, setMsg] = useState(""), [n, setN] = useState(0);
+  const reset = () => { const p = mkp(); setPz(p); setShuf(sh([0, 1, 2])); setGot([]); setMiss(0); setMsg(""); };
+  const tap = (i: number) => { if (got.includes(i)) return; if (i === got.length) { const g = [...got, i]; setGot(g); setMsg(""); if (g.length === 3) { const x = Math.max(5, 20 - miss * 5); gain(up, x, Math.floor(x / 2)); rec(up, "sort", miss === 0, 9000); setN(n + 1); setMsg(`🎉 Solved! +${x} XP`); } } else { setMiss(miss + 1); setMsg("Not yet — which step has to happen first?"); } };
+  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>🪜 Step Sorter</Tx><Tx style={{ color: P.mute }}>The steps of the solution are scrambled. Tap them in the correct order. Solved so far: {n}</Tx>
+    <View style={{ backgroundColor: P.alt, borderRadius: 12, padding: 12 }}><Tx style={{ fontSize: 18, fontWeight: "800", fontFamily: MONO }}>{pz.head}</Tx></View>
+    {got.map((g, k) => <View key={g} style={{ flexDirection: "row", gap: 8, padding: 10, borderRadius: 12, backgroundColor: P.ok + "22", borderWidth: 1.5, borderColor: P.ok }}><Tx style={{ fontWeight: "900", color: P.ok }}>{k + 1}</Tx><Tx style={{ flex: 1 }}>{pz.steps[g]}</Tx></View>)}
+    {got.length < 3 && shuf.filter((i) => !got.includes(i)).map((i) => <Pressable key={i} onPress={() => tap(i)} style={{ padding: 12, borderRadius: 12, borderWidth: 2, borderColor: P.line, backgroundColor: P.card }}><Tx>{pz.steps[i]}</Tx></Pressable>)}
+    {!!msg && <Tx style={{ fontWeight: "800", color: got.length === 3 ? P.ok : P.bad }}>{msg}</Tx>}{got.length === 3 && <Btn l="Next puzzle" onPress={reset} />}</Card></ScrollView>);
+}
+/* ---- Cipher Vault ---- */
+function CipherVault() {
+  const { up, s, P } = useC(); const { upl } = useLab(); const [lv, setLv] = useState(1), [cl, setCl] = useState<any[]>([]), [k, setK] = useState(0), [g, setG] = useState(""), [msg, setMsg] = useState(""), [hint, setHint] = useState(false), [open, setOpen] = useState(false), [done, setDone] = useState(0);
+  const mk = (l: number) => { const m = 10 + l * 12, a = ri2(m, m * 2), b = ri2(m, m * 2), v1 = a + b, f = ri2(2, 2 + l), v2 = v1 * f; let sbt = ri2(1, 9); if ((v2 - sbt) % 2) sbt++; const v3 = (v2 - sbt) / 2, ds = String(v3).split("").reduce((x, y) => x + +y, 0), v4 = ds * ds; return [{ t: `Clue 1 — The lock plate reads ${a} + ${b}. What is it worth?`, a: v1 }, { t: `Clue 2 — Multiply your last answer by ${f}.`, a: v2 }, { t: `Clue 3 — Subtract ${sbt} from your last answer, then halve it.`, a: v3 }, { t: `Clue 4 — Add the digits of your last answer, then square that sum.`, a: v4 }]; };
+  const start = (l = lv) => { setCl(mk(l)); setK(0); setG(""); setMsg(""); setHint(false); setOpen(false); }; useEffect(() => start(), [lv]);
+  const submit = () => { if (+g === cl[k].a) { setG(""); setMsg(""); setHint(false); if (k === 3) { setOpen(true); gain(up, 25 + lv * 10, 30 + lv * 15, lv > 1 ? 1 : 0); setDone(done + 1); hiSet(upl, "vault", done + 1); } else setK(k + 1); } else setMsg("The lock stays shut. Check your arithmetic!"); };
+  const dg = cl.slice(0, open ? 4 : k).map((c) => c.a % 10);
+  return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>🔐 Cipher Vault</Tx><Tx style={{ color: P.mute }}>Each clue builds on the last answer. The last digit of every answer is one digit of the vault code. Cracked: {done}</Tx><View style={{ flexDirection: "row", gap: 6 }}>{[1, 2, 3].map((l) => <Chip key={l} l={"Level " + l} on={lv === l} onPress={() => setLv(l)} />)}</View>
+    <View style={{ flexDirection: "row", gap: 10, justifyContent: "center", paddingVertical: 8 }}>{[0, 1, 2, 3].map((i) => <View key={i} style={{ width: 54, height: 70, borderRadius: 12, backgroundColor: open ? P.ok : "#263238", alignItems: "center", justifyContent: "center", borderBottomWidth: 5, borderBottomColor: "rgba(0,0,0,.4)" }}><Text style={{ color: "#fff", fontSize: 32, fontWeight: "900" }}>{dg[i] !== undefined ? dg[i] : "•"}</Text></View>)}<Text style={{ fontSize: 40, alignSelf: "center" }}>{open ? "🔓" : "🔒"}</Text></View>
+    {open ? <><Tx style={{ fontSize: 18, fontWeight: "800", color: P.ok }}>Vault cracked! +{25 + lv * 10} XP +{30 + lv * 15} 🪙</Tx><Btn l="New vault" onPress={() => start()} /></> : cl[k] && <><Tx style={{ fontSize: 16, fontWeight: "700" }}>{cl[k].t}</Tx><TextInput value={g} onChangeText={setG} keyboardType="numeric" placeholder="Answer" placeholderTextColor={P.mute} style={inpS(P)} /><View style={{ flexDirection: "row", gap: 8 }}><Btn l="Try it" onPress={submit} /><Btn sm c="gold" dis={hint || s.coins < 5} l="💡 Hint (5🪙)" onPress={() => { up({ coins: s.coins - 5 }); setHint(true); }} /></View>{hint && <Tx style={{ fontWeight: "700" }}>The answer starts with {String(cl[k].a)[0]} and has {String(cl[k].a).length} digit(s).</Tx>}{!!msg && <Tx style={{ color: P.bad, fontWeight: "700" }}>{msg}</Tx>}</>}</Card></ScrollView>);
+}
+/* ---- Math Tales ---- */
+const SCENE: [string, string, string][] = [["🌲", "The Whispering Forest", "Roots twist across the path and a lantern flickers ahead."], ["🌉", "The Troll Bridge", "A grumpy troll blocks the bridge and demands a riddle answered."], ["🏔️", "Frostpeak Pass", "Snow howls. A frozen gate only opens for the right answer."], ["🏰", "The Clockwork Castle", "Giant gears grind; the drawbridge needs the correct number."], ["🐉", "The Dragon's Hoard", "The dragon opens one eye. Answer well to claim the treasure!"]];
+function Tales() {
+  const { s, up, P } = useC(); const [d, setD] = useState(1), [qs, setQs] = useState<Q[] | null>(null), [i, setI] = useState(0), [hp, setHp] = useState(3), [pick, setPick] = useState<number | null>(null), [load, setLoad] = useState(false), [end, setEnd] = useState<any>(null), t0 = useRef(0);
+  const begin = async () => { setLoad(true); const e = pk(STG), q = await genQs(s, "a fantasy adventure word problem (story-style, one short sentence of story then the question)", e[2], d, 5); setQs(q.slice(0, 5)); setI(0); setHp(3); setPick(null); setEnd(null); setLoad(false); t0.current = Date.now(); };
+  const ans = (j: number) => { if (pick !== null || !qs) return; setPick(j); const ok = j === qs[i].a; rec(up, qs[i].topic, ok, Date.now() - t0.current, qs[i]); if (!ok) setHp(hp - 1); };
+  const next = () => { if (hp <= 0) { setEnd({ win: false }); return; } if (i + 1 >= 5) { const c = 20 * hp + d * 15; gain(up, 30 + d * 10, c, hp === 3 ? 2 : 0); setEnd({ win: true, c }); return; } setI(i + 1); setPick(null); t0.current = Date.now(); };
+  if (load) return <Spin t="The storyteller is gathering their tale…" />;
+  if (end) return (<ScrollView contentContainerStyle={dpad}><Card style={{ alignItems: "center" }}><Tx style={{ fontSize: 56 }}>{end.win ? "🏆" : "💀"}</Tx><Tx style={{ fontSize: 20, fontWeight: "800" }}>{end.win ? "You claimed the dragon's hoard!" : "The tale ends here…"}</Tx>{end.win && <Tx>+{30 + d * 10} XP +{end.c} 🪙{hp === 3 ? " +2 💎 (flawless!)" : ""}</Tx>}<Btn l="New adventure" onPress={() => { setQs(null); setEnd(null); }} /></Card></ScrollView>);
+  if (!qs) return (<ScrollView contentContainerStyle={dpad}><Card><Tx style={{ fontSize: 17, fontWeight: "800" }}>📖 Math Tales</Tx><Tx style={{ color: P.mute }}>Journey through 5 scenes. Every correct answer moves the story on; every wrong one costs a heart. With an AI key the problems become real story problems.</Tx><View style={{ flexDirection: "row", gap: 6 }}>{["Easy", "Medium", "Hard", "Expert"].map((l, k) => <Chip key={l} l={l} on={d === k} onPress={() => setD(k)} />)}</View><Btn l="Begin the adventure" onPress={begin} /></Card></ScrollView>);
+  const sc = SCENE[i], q = qs[i], ok = pick === q.a;
+  return (<ScrollView contentContainerStyle={dpad}><View style={{ flexDirection: "row", justifyContent: "space-between" }}><View style={{ flexDirection: "row", gap: 4 }}>{SCENE.map((x, k) => <Text key={k} style={{ fontSize: 20, opacity: k <= i ? 1 : 0.3 }}>{x[0]}</Text>)}</View><Hearts n={hp} max={3} /></View>
+    <Card style={{ backgroundColor: P.alt }}><Tx style={{ fontSize: 18, fontWeight: "800" }}>{sc[0]} {sc[1]}</Tx><Tx style={{ fontStyle: "italic", color: P.mute }}>{sc[2]}</Tx></Card><Card><QCard q={q} /><Opts q={q} pick={pick} onPick={ans} /></Card>
+    {pick !== null && <><Tx style={{ fontWeight: "800", color: ok ? P.ok : P.bad }}>{ok ? "✨ The way opens! You press on." : "💥 Wrong! The danger strikes you."}</Tx><Why q={q} ok={ok} go={() => {}} /><Btn l={hp <= 0 ? "Continue…" : i + 1 >= 5 ? "Claim the treasure" : "Onward →"} onPress={next} /></>}</ScrollView>);
+}
+/* ---- Lab hub ---- */
+function Lab({ go }: any) {
+  const { s, P } = useC(); const { L } = useLab(); const [g, setG] = useState<string | null>(null), lv = lvlOf(s.xp), h = new Date().getHours(), dq = s.dq && s.dq.d === today() ? s.dq : { ans: 0, ok: 0, stg: 0 };
+  const GAMES = [{ k: "est", e: "🎯", n: "Ballpark", d: "Estimate without a calculator", l: 1, c: Estimator, hi: "est" }, { k: "line", e: "📍", n: "Line Sniper", d: "Tap numbers onto the line", l: 1, c: Sniper, hi: "line" }, { k: "tales", e: "📖", n: "Math Tales", d: "Story adventures", l: 1, c: Tales }, { k: "seq", e: "🔮", n: "Sequence Seer", d: "Spot the hidden rule", l: 2, c: Seer, hi: "seq" }, { k: "chain", e: "⛓️", n: "Op Chain", d: "Reach the target", l: 2, c: Chain, hi: "chain" }, { k: "sort", e: "🪜", n: "Step Sorter", d: "Order the solution steps", l: 3, c: Sorter }, { k: "vault", e: "🔐", n: "Cipher Vault", d: "Crack the chained lock", l: 4, c: CipherVault, hi: "vault" }];
+  const cur = g ? GAMES.find((x) => x.k === g)! : null;
+  if (cur) { const C: any = cur.c; return (<View style={{ flex: 1 }}><View style={{ padding: 10, flexDirection: "row", gap: 8, alignItems: "center" }}><Btn sm c="gold" l="← Lab" onPress={() => setG(null)} /><Tx style={{ fontWeight: "800" }}>{cur.e} {cur.n}</Tx></View><C go={go} /></View>); }
+  return (<ScrollView contentContainerStyle={dpad}>
+    <Fade><Card style={{ backgroundColor: P.pri, borderColor: P.priD }}><Text style={{ color: "#fff", fontSize: 20, fontWeight: "900" }}>{h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}{s.name ? ", " + s.name : ""} 👋</Text><Text style={{ color: "#E3F0FF" }}>Level {lv} {lvT(lv)} · 🔥 {s.streak}-day streak · ⚡ {s.xp} XP</Text><View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><Btn sm c="gold" l="▶ Continue quest" onPress={() => go("quests")} /><Btn sm c="vio" l="🎯 Practice" onPress={() => go("practice")} /><Btn sm c="ok" l="⚔️ Duel" onPress={() => go("duels")} /></View>
+      <View style={{ gap: 4 }}>{[["Answers", dq.ans || 0, 15], ["Correct", dq.ok || 0, 10], ["Stages", dq.stg || 0, 1]].map(([l, v, m]: any) => <View key={l} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Text style={{ color: "#E3F0FF", width: 62, fontSize: 11 }}>{l}</Text><View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,.25)" }}><View style={{ width: `${Math.min(100, (v / m) * 100)}%` as any, height: 6, borderRadius: 3, backgroundColor: "#FFD84D" }} /></View><Text style={{ color: "#fff", fontSize: 11, width: 34 }}>{Math.min(v, m)}/{m}</Text></View>)}</View></Card></Fade>
+    <Fade d={60}><BossCard /></Fade><Fade d={120}><PetCard /></Fade>
+    <Tx style={{ fontSize: 17, fontWeight: "800" }}>🧪 Brain games</Tx>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{GAMES.map((x, i) => { const lock = lv < x.l, best = x.hi ? L.hi[x.hi] : 0; return (<Fade key={x.k} d={60 * i} style={{ width: "47.5%", flexGrow: 1 }}><Pressable disabled={lock} onPress={() => setG(x.k)} style={{ opacity: lock ? 0.5 : 1 }}><Card style={{ alignItems: "center", gap: 4, minHeight: 130 }}><Tx style={{ fontSize: 38 }}>{lock ? "🔒" : x.e}</Tx><Tx style={{ fontWeight: "800" }}>{x.n}</Tx><Tx style={{ fontSize: 11, color: P.mute, textAlign: "center" }}>{lock ? `Unlocks at level ${x.l}` : x.d}</Tx>{!!best && <Tx style={{ fontSize: 11, color: P.goldD, fontWeight: "800" }}>🏅 Best {best}</Tx>}</Card></Pressable></Fade>); })}</View>
+  </ScrollView>);
+}
+export { Lab, Studio, Avatar, Calc, Graph, Units, Game24, Match, Focus, Stats, Themes, Scenery, Dungeon, More, Daily, Badges, Vault, Mistakes, Speed, Sheet, Quests, Practice, Duels, City, PiChat, Profile, Stage, GEN, STG, localQ, cleanQ, cityMeters, mkContract, drawCity, Ctx, DEF, LIGHT, THEMES, solve24, PetCard, BossCard, Estimator, Sniper, Seer, Chain, Sorter, CipherVault, Tales, mkSort };
